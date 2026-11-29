@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { apiGet, apiPost, mapDesa, mapTrees, type ApiDesa, type ApiTree } from "@/lib/api";
 import { labelLokasi, rupiah } from "@/lib/format";
-import { getDict } from "@/lib/i18n";
+import { getDict, getLocale } from "@/lib/i18n";
 import TreeCard from "@/components/tree-card";
 import TreeViewToggle from "@/components/tree-view-toggle";
 import TreeListView from "@/components/tree-list-view";
 import TreeFilterCard from "@/components/tree-filter-card";
+import MobileTreeExplorer from "@/components/mobile/mobile-tree-explorer";
 
 export async function generateMetadata() {
   return { title: (await getDict()).pages.pohon.title };
@@ -128,12 +129,94 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
   const total = ordered.length;
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
   const pageTrees = ordered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-  const d = (await getDict()).pages.pohon;
+  const dict = await getDict();
+  const d = dict.pages.pohon;
+  const locale = await getLocale();
+  const treesWithLocation = ordered.map((tree) => ({
+    ...tree,
+    location: { name: tree.desa, label: labelByNama.get(tree.desa) ?? null },
+  }));
+  const mobileLabels = {
+    filterTitle: d.filterTitle,
+    filterBadge: d.filterBadge,
+    filterActive: d.filterActive,
+    filterProvinsi: d.filterProvinsi,
+    filterProvinsiHint: d.filterProvinsiHint,
+    filterPilihProvinsi: d.filterPilihProvinsi,
+    filterProvinsiCount: d.filterProvinsiCount,
+    filterDesa: d.filterDesa,
+    filterDesaHint: d.filterDesaHint,
+    filterPilihDesa: d.filterPilihDesa,
+    filterDesaDisabled: d.filterDesaDisabled,
+    filterDesaHelp: d.filterDesaHelp,
+    filterPrice: d.filterPrice,
+    filterPriceHint: d.filterPriceHint,
+    filterDiameter: d.filterDiameter,
+    filterDiameterHint: d.filterDiameterHint,
+    allPrices: d.allPrices,
+    allDiameters: d.allDiameters,
+    resetFilter: d.resetFilter,
+    showTrees: d.showTrees,
+    treesAvailable: d.treesAvailable,
+    loadMore: d.loadMore,
+    frozen: d.frozen,
+    available: d.available,
+    sortLabel: d.sortLabel,
+    sortNewest: d.sortNewest,
+    sortPriceAsc: d.sortPriceAsc,
+    sortPriceDesc: d.sortPriceDesc,
+    sortDiameterDesc: d.sortDiameterDesc,
+    sortDiameterAsc: d.sortDiameterAsc,
+    emptyFiltered: d.emptyFiltered,
+    grid: d.grid,
+    list: d.list,
+    activeFilter: d.activeFilter,
+    adopt: d.adopt,
+    detail: d.detail,
+    perYear: dict.tree.perYear,
+  };
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10">
       <h1 className="text-3xl font-bold text-emerald-950">{d.title}</h1>
       <p className="mt-2 text-zinc-600">{status === "adopted" ? d.introAdopted : d.intro}</p>
+
+      {error ? (
+        <p className="mt-6 text-center text-sm text-zinc-500">
+          {d.loadError}{" "}
+          <Link href="/pohon" className="font-medium text-emerald-700 hover:underline">{d.retry}</Link>
+        </p>
+      ) : (
+        <div className="md:hidden">
+          <MobileTreeExplorer
+            trees={treesWithLocation}
+            provinsi={provinsi}
+            lokasi={lokasi ?? ""}
+            harga={harga}
+            diameter={diameter}
+            sort={sort}
+            viewAwal={view}
+            provinsiList={[...new Set(desaList.map((x) => x.provinsi).filter(Boolean))].sort() as string[]}
+            desaList={desaList.map((x) => ({ slug: x.slug, nama: labelLokasi(x), provinsi: x.provinsi }))}
+            hargaList={hargaList}
+            rentangDiameter={RENTANG_DIAMETER}
+            params={{
+              provinsi: provinsi || undefined,
+              lokasi,
+              harga: harga ? String(harga) : undefined,
+              diameter: diameter || undefined,
+              status: status === "adopted" ? "adopted" : undefined,
+              page: page > 1 ? String(page) : undefined,
+              view: view !== "grid" ? view : undefined,
+              sort: sort !== "newest" ? sort : undefined,
+            }}
+            labels={mobileLabels}
+            locale={locale}
+          />
+        </div>
+      )}
+
+      <div className="hidden md:block">
 
       <TreeFilterCard
         provinsi={provinsi}
@@ -280,6 +363,7 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
           )}
         </>
       )}
+      </div>
     </main>
   );
 }
