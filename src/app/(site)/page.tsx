@@ -373,17 +373,17 @@ export default async function HomePage() {
                 {d.partners}
               </p>
             </Reveal>
-            <div className="mt-8 grid grid-cols-2 items-center gap-x-8 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-10 gap-y-8 sm:gap-x-14">
               {partners.map((p) => {
                 const inner = p.logoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={p.logoUrl}
                     alt={p.nama}
-                    className="mx-auto h-12 w-auto object-contain opacity-60 grayscale transition-all duration-300 hover:opacity-100 hover:grayscale-0"
+                    className="mx-auto h-16 w-auto max-w-48 object-contain opacity-60 grayscale transition-all duration-300 hover:opacity-100 hover:grayscale-0 sm:h-20 lg:h-24"
                   />
                 ) : (
-                  <span className="block text-center text-sm font-semibold text-zinc-500">
+                  <span className="block text-center text-base font-semibold text-zinc-500 sm:text-lg">
                     {p.nama}
                   </span>
                 );
@@ -394,11 +394,12 @@ export default async function HomePage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     title={p.nama}
+                    className="flex h-24 w-40 items-center justify-center sm:h-28 sm:w-48"
                   >
                     {inner}
                   </a>
                 ) : (
-                  <span key={p.id} title={p.nama}>
+                  <span key={p.id} title={p.nama} className="flex h-24 w-40 items-center justify-center sm:h-28 sm:w-48">
                     {inner}
                   </span>
                 );
