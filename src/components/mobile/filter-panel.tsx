@@ -28,7 +28,7 @@ type Props = {
 };
 
 const selectCls =
-  "mt-2 h-11 w-full appearance-none rounded-xl border border-zinc-200 bg-white px-3 text-sm text-emerald-950 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-400";
+  "h-11 w-full appearance-none rounded-xl border border-zinc-200 bg-white px-3 text-sm text-emerald-950 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-400";
 const chipCls = (on: boolean) =>
   `min-h-11 whitespace-nowrap rounded-full px-3 text-[11px] font-semibold transition-colors sm:px-4 sm:text-xs ${
     on ? "bg-emerald-700 text-white" : "border border-emerald-300 bg-white text-emerald-700"
@@ -38,23 +38,28 @@ function Baris({
   icon,
   judul,
   desc,
+  kanan,
   children,
 }: {
   icon: React.ReactNode;
   judul: string;
   desc: string;
-  children: React.ReactNode;
+  kanan?: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-2.5 border-t border-emerald-50 px-3 py-3.5 first:border-t-0 sm:gap-3 sm:px-4 sm:py-4">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 sm:h-10 sm:w-10">
-        {icon}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-base font-bold text-emerald-950 sm:text-lg">{judul}</p>
-        <p className="mt-0.5 text-[11px] text-zinc-500 sm:text-xs">{desc}</p>
-        {children}
+    <div className="border-t border-emerald-50 px-3 py-3.5 first:border-t-0 sm:px-4 sm:py-4">
+      <div className="flex items-start gap-2.5 sm:gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 sm:h-10 sm:w-10">
+          {icon}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-bold leading-tight text-emerald-950 sm:text-base">{judul}</p>
+          <p className="mt-0.5 text-[11px] leading-snug text-zinc-500 sm:text-xs">{desc}</p>
+        </div>
+        {kanan && <div className="w-[60%] min-w-0 shrink-0 sm:w-[52%]">{kanan}</div>}
       </div>
+      {children && <div className="mt-2.5">{children}</div>}
     </div>
   );
 }
@@ -141,38 +146,52 @@ export default function FilterPanel({
         className="overflow-hidden transition-all duration-[250ms] ease-out"
         style={{ maxHeight: expanded ? 1200 : 0, opacity: expanded ? 1 : 0 }}
       >
-        <Baris icon={<MapPin className="h-5 w-5" />} judul={labels.filterProvinsi} desc={labels.filterProvinsiHint}>
-          <select
-            aria-label={labels.filterProvinsi}
-            value={provinsi}
-            onChange={(e) => onProvinsi(e.target.value)}
-            className={selectCls}
-          >
-            <option value="">{labels.filterPilihProvinsi}</option>
-            {provinsiList.map((p) => <option key={p} value={p}>{p}</option>)}
-          </select>
-          <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-zinc-500">
-            <Info className="h-3.5 w-3.5" aria-hidden />
-            {labels.filterProvinsiCount.replaceAll("{n}", String(provinsiList.length))}
-          </p>
-        </Baris>
+        <Baris
+          icon={<MapPin className="h-5 w-5" />}
+          judul={labels.filterProvinsi}
+          desc={labels.filterProvinsiHint}
+          kanan={
+            <>
+              <select
+                aria-label={labels.filterProvinsi}
+                value={provinsi}
+                onChange={(e) => onProvinsi(e.target.value)}
+                className={selectCls}
+              >
+                <option value="">{labels.filterPilihProvinsi}</option>
+                {provinsiList.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+              <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-zinc-500">
+                <Info className="h-3.5 w-3.5" aria-hidden />
+                {labels.filterProvinsiCount.replaceAll("{n}", String(provinsiList.length))}
+              </p>
+            </>
+          }
+        />
 
-        <Baris icon={<TreePine className="h-5 w-5" />} judul={labels.filterDesa} desc={labels.filterDesaHint}>
-          <select
-            aria-label={labels.filterDesa}
-            value={lokasi}
-            disabled={!provinsi}
-            onChange={(e) => onLokasi(e.target.value)}
-            className={selectCls}
-          >
-            <option value="">{provinsi ? labels.filterPilihDesa : labels.filterDesaDisabled}</option>
-            {pilihanDesa.map((d) => <option key={d.slug} value={d.slug}>{d.nama}</option>)}
-          </select>
-          <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-zinc-500">
-            <Info className="h-3.5 w-3.5" aria-hidden />
-            {labels.filterDesaHelp}
-          </p>
-        </Baris>
+        <Baris
+          icon={<TreePine className="h-5 w-5" />}
+          judul={labels.filterDesa}
+          desc={labels.filterDesaHint}
+          kanan={
+            <>
+              <select
+                aria-label={labels.filterDesa}
+                value={lokasi}
+                disabled={!provinsi}
+                onChange={(e) => onLokasi(e.target.value)}
+                className={selectCls}
+              >
+                <option value="">{provinsi ? labels.filterPilihDesa : labels.filterDesaDisabled}</option>
+                {pilihanDesa.map((d) => <option key={d.slug} value={d.slug}>{d.nama}</option>)}
+              </select>
+              <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] leading-snug text-zinc-500">
+                <Info className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                {labels.filterDesaHelp}
+              </p>
+            </>
+          }
+        />
 
         <Baris icon={<Tag className="h-5 w-5" />} judul={labels.filterPrice} desc={labels.filterPriceHint}>
           <div className="mt-3 flex flex-wrap gap-2">
