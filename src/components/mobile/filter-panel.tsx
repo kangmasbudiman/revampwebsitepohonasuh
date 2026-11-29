@@ -85,7 +85,7 @@ export default function FilterPanel({
   const pilihanDesa = provinsi ? desaList.filter((d) => !d.provinsi || d.provinsi === provinsi) : [];
 
   return (
-    <section className="relative z-10 -mt-4 overflow-hidden rounded-3xl border border-emerald-100 bg-gradient-to-b from-emerald-50/80 to-white shadow-lg">
+    <section className="relative z-10 mt-6 overflow-hidden rounded-3xl border border-emerald-100 bg-gradient-to-b from-emerald-50/80 to-white shadow-lg">
       <button
         type="button"
         onClick={onToggle}
