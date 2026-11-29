@@ -40,12 +40,14 @@ function Baris({
   desc,
   kanan,
   children,
+  ringkas = false,
 }: {
   icon: React.ReactNode;
   judul: string;
   desc: string;
   kanan?: React.ReactNode;
   children?: React.ReactNode;
+  ringkas?: boolean;
 }) {
   return (
     <div className="border-t border-emerald-50 px-3 py-3.5 first:border-t-0 sm:px-4 sm:py-4">
@@ -55,7 +57,7 @@ function Baris({
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold leading-tight text-emerald-950 sm:text-base">{judul}</p>
-          <p className="mt-0.5 text-[11px] leading-snug text-zinc-500 sm:text-xs">{desc}</p>
+          <p className={`mt-0.5 text-[11px] leading-snug text-zinc-500 sm:text-xs ${ringkas ? "hidden sm:block" : ""}`}>{desc}</p>
         </div>
         {kanan && <div className="w-[60%] min-w-0 shrink-0 sm:w-[52%]">{kanan}</div>}
       </div>
@@ -150,6 +152,7 @@ export default function FilterPanel({
           icon={<MapPin className="h-5 w-5" />}
           judul={labels.filterProvinsi}
           desc={labels.filterProvinsiHint}
+          ringkas
           kanan={
             <>
               <select
@@ -161,7 +164,7 @@ export default function FilterPanel({
                 <option value="">{labels.filterPilihProvinsi}</option>
                 {provinsiList.map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
-              <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-zinc-500">
+              <p className="mt-1.5 hidden items-center gap-1 text-[11px] text-zinc-500 sm:inline-flex">
                 <Info className="h-3.5 w-3.5" aria-hidden />
                 {labels.filterProvinsiCount.replaceAll("{n}", String(provinsiList.length))}
               </p>
@@ -173,6 +176,7 @@ export default function FilterPanel({
           icon={<TreePine className="h-5 w-5" />}
           judul={labels.filterDesa}
           desc={labels.filterDesaHint}
+          ringkas
           kanan={
             <>
               <select
@@ -185,7 +189,7 @@ export default function FilterPanel({
                 <option value="">{provinsi ? labels.filterPilihDesa : labels.filterDesaDisabled}</option>
                 {pilihanDesa.map((d) => <option key={d.slug} value={d.slug}>{d.nama}</option>)}
               </select>
-              <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] leading-snug text-zinc-500">
+              <p className="mt-1.5 hidden items-center gap-1 text-[11px] leading-snug text-zinc-500 sm:inline-flex">
                 <Info className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 {labels.filterDesaHelp}
               </p>
