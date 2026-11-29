@@ -30,7 +30,7 @@ type Props = {
 const selectCls =
   "mt-2 h-11 w-full appearance-none rounded-xl border border-zinc-200 bg-white px-3 text-sm text-emerald-950 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-400";
 const chipCls = (on: boolean) =>
-  `min-h-11 whitespace-nowrap rounded-full px-4 text-xs font-semibold transition-colors ${
+  `min-h-11 whitespace-nowrap rounded-full px-3 text-[11px] font-semibold transition-colors sm:px-4 sm:text-xs ${
     on ? "bg-emerald-700 text-white" : "border border-emerald-300 bg-white text-emerald-700"
   }`;
 
@@ -46,13 +46,13 @@ function Baris({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-3 border-t border-emerald-50 px-4 py-4 first:border-t-0">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+    <div className="flex items-start gap-2.5 border-t border-emerald-50 px-3 py-3.5 first:border-t-0 sm:gap-3 sm:px-4 sm:py-4">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 sm:h-10 sm:w-10">
         {icon}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="font-bold text-emerald-950">{judul}</p>
-        <p className="mt-0.5 text-xs text-zinc-500">{desc}</p>
+        <p className="text-base font-bold text-emerald-950 sm:text-lg">{judul}</p>
+        <p className="mt-0.5 text-[11px] text-zinc-500 sm:text-xs">{desc}</p>
         {children}
       </div>
     </div>
@@ -91,21 +91,21 @@ export default function FilterPanel({
         onClick={onToggle}
         aria-expanded={expanded}
         aria-controls="panel-filter-pohon"
-        className="flex w-full items-center gap-3 px-4 py-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400"
+        className="flex w-full items-center gap-2.5 px-3 py-3.5 text-left outline-none sm:gap-3 sm:px-4 sm:py-4 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white sm:h-10 sm:w-10">
           <SlidersHorizontal className="h-5 w-5" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-emerald-950">{labels.filterTitle}</span>
+            <span className="text-base font-bold text-emerald-950 sm:text-lg">{labels.filterTitle}</span>
             {!expanded && activeCount > 0 && (
               <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
                 {labels.filterActive.replaceAll("{n}", String(activeCount))}
               </span>
             )}
           </span>
-          <span className="mt-0.5 block text-[11px] text-zinc-500">{labels.filterBadge}</span>
+          <span className="mt-0.5 block text-[10px] text-zinc-500 sm:text-[11px]">{labels.filterBadge}</span>
         </span>
         <ChevronDown
           className={`h-5 w-5 shrink-0 text-emerald-700 transition-transform duration-200 ${

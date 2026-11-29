@@ -178,8 +178,8 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10">
-      <h1 className="text-3xl font-bold text-emerald-950">{d.title}</h1>
-      <p className="mt-2 text-zinc-600">{status === "adopted" ? d.introAdopted : d.intro}</p>
+      <h1 className="text-2xl font-bold text-emerald-950 sm:text-3xl">{d.title}</h1>
+      <p className="mt-2 text-sm leading-relaxed text-zinc-600 sm:text-base">{status === "adopted" ? d.introAdopted : d.intro}</p>
 
       {error ? (
         <p className="mt-6 text-center text-sm text-zinc-500">
