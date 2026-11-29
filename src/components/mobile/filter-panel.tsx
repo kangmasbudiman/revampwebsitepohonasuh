@@ -51,7 +51,7 @@ function Baris({
 }) {
   return (
     <div className="border-t border-emerald-50 px-3 py-3.5 first:border-t-0 sm:px-4 sm:py-4">
-      <div className="flex items-start gap-2.5 sm:gap-3">
+      <div className="flex items-center gap-2.5 sm:gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 sm:h-10 sm:w-10">
           {icon}
         </span>
@@ -59,7 +59,7 @@ function Baris({
           <p className="text-sm font-bold leading-tight text-emerald-950 sm:text-base">{judul}</p>
           <p className={`mt-0.5 text-[11px] leading-snug text-zinc-500 sm:text-xs ${ringkas ? "hidden sm:block" : ""}`}>{desc}</p>
         </div>
-        {kanan && <div className="w-[60%] min-w-0 shrink-0 sm:w-[52%]">{kanan}</div>}
+        {kanan && <div className="w-[54%] min-w-0 shrink-0 sm:w-[52%]">{kanan}</div>}
       </div>
       {children && <div className="mt-2.5">{children}</div>}
     </div>
