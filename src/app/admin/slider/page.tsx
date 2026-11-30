@@ -72,6 +72,7 @@ export default async function AdminSliderPage({
               <th className="px-4 py-3">Gambar</th>
               <th className="px-4 py-3">Judul</th>
               <th className="px-4 py-3">Deskripsi</th>
+              <th className="px-4 py-3">Tombol Kustom</th>
               <th className="px-4 py-3 text-right">Aksi</th>
             </tr>
           </thead>
@@ -100,6 +101,16 @@ export default async function AdminSliderPage({
                 <td className="max-w-[320px] px-4 py-3">
                   <p className="line-clamp-2 text-zinc-600 dark:text-zinc-300">{slide.deskripsi}</p>
                 </td>
+                <td className="max-w-[200px] px-4 py-3">
+                  {slide.buttonAktif && slide.buttonLabel ? (
+                    <div>
+                      <p className="font-medium text-emerald-700">{slide.buttonLabel}</p>
+                      <p className="truncate text-[11px] text-zinc-400">{slide.buttonUrl}</p>
+                    </div>
+                  ) : (
+                    <span className="text-zinc-400">—</span>
+                  )}
+                </td>
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-2">
                     <Link
@@ -123,7 +134,7 @@ export default async function AdminSliderPage({
             ))}
             {slides.length === 0 && !fetchError && (
               <tr>
-                <td colSpan={4} className="px-4 py-10 text-center text-zinc-500 dark:text-zinc-400">
+                <td colSpan={5} className="px-4 py-10 text-center text-zinc-500 dark:text-zinc-400">
                   Belum ada slide — beranda akan memakai slide bawaan.
                 </td>
               </tr>

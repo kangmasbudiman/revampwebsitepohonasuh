@@ -800,6 +800,9 @@ export type ApiSlider = {
   deskripsi: string;
   gambarFile: string; // filename di public/assets
   imageUrl: string | null;
+  buttonLabel: string | null;
+  buttonUrl: string | null;
+  buttonAktif: boolean;
 };
 
 export function mapSlider(r: Record<string, unknown>): ApiSlider {
@@ -810,6 +813,9 @@ export function mapSlider(r: Record<string, unknown>): ApiSlider {
     deskripsi: String(r.deskripsi ?? ""),
     gambarFile: file,
     imageUrl: file ? `${ASSET_ORIGIN}/assets/${file}` : null,
+    buttonLabel: r.button_label ? String(r.button_label) : null,
+    buttonUrl: r.button_url ? String(r.button_url) : null,
+    buttonAktif: Number(r.button_aktif ?? 0) === 1,
   };
 }
 

@@ -165,6 +165,10 @@ export default async function HomePage() {
       title: sl.judul,
       description: sl.deskripsi,
       cta: { label: d.adoptNowCta, href: "/pohon" },
+      secondary:
+        sl.buttonAktif && sl.buttonLabel && sl.buttonUrl
+          ? { label: sl.buttonLabel, href: sl.buttonUrl }
+          : undefined,
     }));
   const heroSlides = slides.length > 0 ? slides : defaultSlides;
 

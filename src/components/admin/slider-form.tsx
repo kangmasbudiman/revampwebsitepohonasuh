@@ -52,6 +52,44 @@ export default function SliderForm({ slide }: { slide?: ApiSlider }) {
           </p>
         )}
       </div>
+      <fieldset className="rounded-xl border border-emerald-100 p-4 dark:border-night-700">
+        <legend className="px-1 text-sm font-semibold text-zinc-700 dark:text-zinc-200">
+          Tombol Kustom <span className="text-xs font-normal text-zinc-400">(opsional)</span>
+        </legend>
+        <label className="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
+          <input
+            type="checkbox"
+            name="button_aktif"
+            value="1"
+            defaultChecked={slide?.buttonAktif}
+            className="h-4 w-4 rounded border-zinc-300 accent-emerald-600"
+          />
+          Aktifkan tombol tambahan di slider
+        </label>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Nama tombol</label>
+            <input
+              name="button_label"
+              defaultValue={slide?.buttonLabel ?? ""}
+              placeholder="Mis. Pelajari Program"
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Link tujuan</label>
+            <input
+              name="button_url"
+              defaultValue={slide?.buttonUrl ?? ""}
+              placeholder="https://... atau /halaman"
+              className={inputClass}
+            />
+          </div>
+        </div>
+        <p className="mt-2 text-[11px] text-zinc-400 dark:text-zinc-500">
+          Tombol ini tampil di sebelah tombol utama “Adopsi Pohon Sekarang”.
+        </p>
+      </fieldset>
       {state.error && (
         <p className="rounded-lg bg-red-50 dark:bg-red-950/40 px-3 py-2 text-sm text-red-600 dark:text-red-400">{state.error}</p>
       )}
