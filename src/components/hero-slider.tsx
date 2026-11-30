@@ -94,7 +94,7 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                   {slide.secondary && (
                     <Link
                       href={slide.secondary.href}
-                      className="rounded-full border border-emerald-300/50 px-7 py-3 text-sm font-semibold text-white backdrop-blur transition-all hover:scale-[1.03] hover:bg-white/10"
+                      className="rounded-full bg-emerald-500 px-7 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-900/40 transition-all hover:scale-[1.03] hover:bg-emerald-400"
                     >
                       {slide.secondary.label}
                     </Link>
