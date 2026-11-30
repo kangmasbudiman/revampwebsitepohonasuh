@@ -30,7 +30,7 @@ type Props = {
 const selectCls =
   "h-11 w-full appearance-none rounded-xl border border-zinc-200 bg-white px-3 text-sm text-emerald-950 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-400";
 const chipCls = (on: boolean) =>
-  `min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-[11px] font-semibold transition-colors sm:px-4 sm:text-xs ${
+  `min-h-11 shrink-0 whitespace-nowrap rounded-full px-1.5 text-[10px] font-semibold transition-colors sm:px-4 sm:text-xs ${
     on ? "bg-emerald-700 text-white" : "border border-emerald-300 bg-white text-emerald-700"
   }`;
 
@@ -198,8 +198,11 @@ export default function FilterPanel({
         />
 
         <Baris icon={<Tag className="h-5 w-5" />} judul={labels.filterPrice} desc={labels.filterPriceHint}>
-          <div className="mt-3 flex flex-nowrap gap-2 overflow-x-auto pb-1">
-            <button type="button" onClick={() => onHarga(0)} className={chipCls(!harga)}>{labels.allPrices}</button>
+          <div className="mt-3 flex flex-nowrap gap-1 sm:gap-2">
+            <button type="button" onClick={() => onHarga(0)} className={chipCls(!harga)}>
+              <span className="sm:hidden">{labels.allShort}</span>
+              <span className="hidden sm:inline">{labels.allPrices}</span>
+            </button>
             {hargaList.map((h) => (
               <button key={h} type="button" onClick={() => onHarga(h)} className={chipCls(harga === h)}>
                 Rp{h.toLocaleString("id-ID")}
@@ -209,8 +212,11 @@ export default function FilterPanel({
         </Baris>
 
         <Baris icon={<Ruler className="h-5 w-5" />} judul={labels.filterDiameter} desc={labels.filterDiameterHint}>
-          <div className="mt-3 flex flex-nowrap gap-2 overflow-x-auto pb-1">
-            <button type="button" onClick={() => onDiameter("")} className={chipCls(!diameter)}>{labels.allDiameters}</button>
+          <div className="mt-3 flex flex-nowrap gap-1 sm:gap-2">
+            <button type="button" onClick={() => onDiameter("")} className={chipCls(!diameter)}>
+              <span className="sm:hidden">{labels.allShort}</span>
+              <span className="hidden sm:inline">{labels.allDiameters}</span>
+            </button>
             {rentangDiameter.map((r) => (
               <button key={r.v} type="button" onClick={() => onDiameter(r.v)} className={chipCls(diameter === r.v)}>
                 {r.label}

@@ -825,6 +825,7 @@ export const dict = {
       introAdopted: "Pohon-pohon yang telah diadopsi dan kini dirawat bersama pengasuhnya.",
       allLocations: "Semua Lokasi",
       allPrices: "Semua Harga",
+      allShort: "Semua",
       allDiameters: "Semua Diameter",
       loadError: "Gagal memuat data pohon.",
       retry: "Coba lagi",

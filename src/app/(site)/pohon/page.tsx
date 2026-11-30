@@ -154,6 +154,7 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
     filterDiameter: d.filterDiameter,
     filterDiameterHint: d.filterDiameterHint,
     allPrices: d.allPrices,
+    allShort: d.allShort,
     allDiameters: d.allDiameters,
     resetFilter: d.resetFilter,
     showTrees: d.showTrees,
