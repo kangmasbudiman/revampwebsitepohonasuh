@@ -124,6 +124,7 @@ export default function GlobalSearch({
   const [results, setResults] = useState<ApiGlobalSearch>(EMPTY_GLOBAL_SEARCH);
   const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [selected, setSelected] = useState<Item | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const reqId = useRef(0);
 
@@ -135,6 +136,7 @@ export default function GlobalSearch({
   useEffect(() => {
     if (open) {
       setActiveIndex(flat.length > 0 ? 0 : -1);
+      setSelected(null);
       requestAnimationFrame(() => {
         inputRef.current?.focus();
         inputRef.current?.select();
@@ -146,6 +148,7 @@ export default function GlobalSearch({
   // Debounce 300ms; respons basi dibuang lewat reqId.
   useEffect(() => {
     const needle = q.trim();
+    setSelected(null);
     if (!open || needle.length < 2) {
       setResults(EMPTY_GLOBAL_SEARCH);
       setLoading(false);
@@ -184,7 +187,7 @@ export default function GlobalSearch({
     return "/lokasi";
   };
 
-  const go = (item: Item) => {
+  const buka = (item: Item) => {
     onClose();
     router.push(targetUntuk(item));
   };
@@ -202,7 +205,7 @@ export default function GlobalSearch({
     } else if (e.key === "Enter") {
       e.preventDefault();
       const item = flat[activeIndex];
-      if (item) go(item);
+      if (item) setSelected(item);
     }
   };
 
@@ -270,7 +273,7 @@ export default function GlobalSearch({
                       type="button"
                       data-search-active={active || undefined}
                       onMouseEnter={() => setActiveIndex(flat.indexOf(item))}
-                      onClick={() => go(item)}
+                      onClick={() => setSelected(item)}
                       className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
                         active
                           ? "bg-emerald-50 dark:bg-night-800"
@@ -299,9 +302,34 @@ export default function GlobalSearch({
           )}
         </div>
 
+        {selected && (
+          <div className="border-t border-emerald-100 bg-emerald-50/60 px-4 py-3 dark:border-night-700 dark:bg-night-900/40">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-600">
+                  Hasil dipilih
+                </p>
+                <p className={`mt-0.5 truncate text-sm font-semibold text-emerald-950 dark:text-white ${selected.mono ? "font-mono" : ""}`}>
+                  {selected.title}
+                </p>
+                {selected.subtitle && (
+                  <p className="truncate text-xs text-zinc-500">{selected.subtitle}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => buka(selected)}
+                className="shrink-0 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
+              >
+                Buka halaman →
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="flex items-center gap-3 border-t border-emerald-100 px-4 py-2 text-[11px] text-zinc-400 dark:border-night-700 dark:text-zinc-500">
           <span>↑↓ navigasi</span>
-          <span>Enter buka</span>
+          <span>Enter pilih</span>
           <span>Esc tutup</span>
         </div>
       </div>
