@@ -3,7 +3,7 @@ import { apiPost } from "@/lib/api";
 import { editMitraProfil, gantiPasswordMitra } from "@/lib/actions/mitra";
 import SuccessPopup from "@/components/admin/success-popup";
 
-export const metadata = { title: "Pengaturan | Pohon Asuh" };
+export const metadata = { title: "Pengaturan" };
 
 export default async function MitraPengaturanPage(props: PageProps<"/mitra/pengaturan">) {
   const session = await requireUser();

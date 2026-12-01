@@ -16,7 +16,7 @@ import { namaDesa, rupiah, tanggal, ADOPTION_STATUS } from "@/lib/format";
 import StatusBadge from "@/components/status-badge";
 import MonitorCharts from "@/components/admin/monitor-charts";
 
-export const metadata = { title: "Dashboard Pemantauan | Pohon Asuh" };
+export const metadata = { title: "Dashboard Pemantauan" };
 
 const MONTH_LABEL = new Intl.DateTimeFormat("id-ID", { month: "short", year: "2-digit" });
 const JAM_TAMPIL = new Intl.DateTimeFormat("id-ID", {

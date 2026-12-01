@@ -7,7 +7,7 @@ import { namaDesa, rupiah } from "@/lib/format";
 import { updateOrderMemo } from "@/lib/actions/order";
 import SuccessPopup from "@/components/admin/success-popup";
 
-export const metadata = { title: "Koreksi Order | Pohon Asuh" };
+export const metadata = { title: "Koreksi Order" };
 
 type Row = {
   id: number;

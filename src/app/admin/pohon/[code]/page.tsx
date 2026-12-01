@@ -9,7 +9,7 @@ import StatusBadge from "@/components/status-badge";
 import TreeForm from "@/components/admin/tree-form";
 import SuccessPopup from "@/components/admin/success-popup";
 
-export const metadata = { title: "Edit Pohon | Pohon Asuh" };
+export const metadata = { title: "Edit Pohon" };
 
 export default async function EditTreePage(props: PageProps<"/admin/pohon/[code]">) {
   await requireAdminLevel();

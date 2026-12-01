@@ -9,7 +9,7 @@ import { apiGet, buktiUrl, mapMitraFaq } from "@/lib/api";
 import MitraFooter from "@/components/mitra-footer";
 
 export const metadata = {
-  title: "Kerjasama Mitra | Pohon Asuh",
+  title: "Kerjasama Mitra",
   description:
     "Menjadi mitra Pohon Asuh: buat program adopsi pohon, bagikan ke pengadopsi, pantau dampaknya. Semua terkelola dalam satu platform.",
 };

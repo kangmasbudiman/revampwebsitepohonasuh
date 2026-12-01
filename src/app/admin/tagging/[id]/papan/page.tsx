@@ -6,7 +6,7 @@ import { apiPost, apiGet, mapOrderRows, mapMitra, mapProgramMitra, mapTaggingTem
 import { namaDesa, sebutanDesa } from "@/lib/format";
 import PapanTaging from "@/components/admin/papan-taging";
 
-export const metadata = { title: "Papan Taging | Pohon Asuh" };
+export const metadata = { title: "Papan Taging" };
 
 export default async function PapanTagingPage({
   params,

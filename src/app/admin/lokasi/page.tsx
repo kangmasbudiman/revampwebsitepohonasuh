@@ -9,7 +9,7 @@ import {
 } from "@/lib/api";
 import LokasiTable from "@/components/admin/lokasi-table";
 
-export const metadata = { title: "Data Lokasi | Pohon Asuh" };
+export const metadata = { title: "Data Lokasi" };
 
 export default async function DataLokasiPage({
   searchParams,

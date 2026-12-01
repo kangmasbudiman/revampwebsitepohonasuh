@@ -7,7 +7,7 @@ import CeritaForm from "@/components/admin/cerita-form";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 import { deleteCerita } from "@/lib/actions/cerita";
 
-export const metadata = { title: "Cerita Dampak | Pohon Asuh" };
+export const metadata = { title: "Cerita Dampak" };
 
 export default async function AdminCeritaPage({
   searchParams,

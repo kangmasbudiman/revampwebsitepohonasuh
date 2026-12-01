@@ -5,7 +5,7 @@ import { apiGet, mapTemplateShareList } from "@/lib/api";
 import TemplateShareForm from "@/components/admin/template-share-form";
 import { ShareDesignSample } from "@/components/admin/template-share-preview";
 
-export const metadata = { title: "Edit Template Share | Pohon Asuh" };
+export const metadata = { title: "Edit Template Share" };
 
 export default async function EditTemplateSharePage(
   props: PageProps<"/admin/template-share/[id]/edit">,

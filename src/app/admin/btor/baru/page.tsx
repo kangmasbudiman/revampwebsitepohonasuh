@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/guard";
 import { apiGet, mapPenugasan, type ApiPenugasan } from "@/lib/api";
 import BtorForm from "@/components/admin/btor-form";
 
-export const metadata = { title: "BTOR Baru | Pohon Asuh" };
+export const metadata = { title: "BTOR Baru" };
 
 export default async function BtorBaruPage() {
   const session = await requireAdmin();

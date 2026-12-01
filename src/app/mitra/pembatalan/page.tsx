@@ -5,7 +5,7 @@ import SuccessPopup from "@/components/admin/success-popup";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 import { CircleOff, History, AlertTriangle, TreePine, CalendarDays, MapPin, HeartHandshake } from "lucide-react";
 
-export const metadata = { title: "Pembatalan Program | Pohon Asuh" };
+export const metadata = { title: "Pembatalan Program" };
 
 const STATUS_LABEL: Record<string, string> = {
   pending: "Menunggu Persetujuan",

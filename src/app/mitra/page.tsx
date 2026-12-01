@@ -4,7 +4,7 @@ import Link from "next/link";
 import SuccessPopup from "@/components/admin/success-popup";
 import { TreePine, HeartHandshake, Sprout, CheckCircle } from "lucide-react";
 
-export const metadata = { title: "Portal Mitra | Pohon Asuh" };
+export const metadata = { title: "Portal Mitra" };
 
 export default async function MitraDashboardPage(props: PageProps<"/mitra">) {
   const session = await requireUser();

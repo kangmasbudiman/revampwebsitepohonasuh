@@ -4,7 +4,7 @@ import { apiGet, apiPost, mapDesa, type ApiDesa } from "@/lib/api";
 import { requireAdminLevel } from "@/lib/guard";
 import { rupiah } from "@/lib/format";
 
-export const metadata = { title: "Laporan Dana per Desa | Pohon Asuh" };
+export const metadata = { title: "Laporan Dana per Desa" };
 
 type Row = {
   id: number;

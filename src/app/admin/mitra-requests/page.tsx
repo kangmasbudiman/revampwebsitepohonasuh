@@ -4,7 +4,7 @@ import { apiGet } from "@/lib/api";
 import { approveMitraHold, rejectMitraHold } from "@/lib/actions/mitra";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 
-export const metadata = { title: "Request Hold Mitra | Pohon Asuh" };
+export const metadata = { title: "Request Hold Mitra" };
 
 type PendingRow = {
   id: number;

@@ -5,7 +5,7 @@ import { requireAdminLevel } from "@/lib/guard";
 import { apiGet, mapSliders } from "@/lib/api";
 import SliderForm from "@/components/admin/slider-form";
 
-export const metadata = { title: "Edit Slide | Pohon Asuh" };
+export const metadata = { title: "Edit Slide" };
 
 export default async function EditSliderPage(props: PageProps<"/admin/slider/[id]/edit">) {
   await requireAdminLevel();

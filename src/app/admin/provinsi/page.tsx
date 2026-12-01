@@ -5,7 +5,7 @@ import ConfirmSubmit from "@/components/admin/confirm-submit";
 import ProvinsiForm from "@/components/admin/provinsi-form";
 import { hapusProvinsi } from "@/lib/actions/provinsi";
 
-export const metadata = { title: "Kelola Provinsi | Pohon Asuh" };
+export const metadata = { title: "Kelola Provinsi" };
 
 type ProvinsiRow = { id: number; name: string };
 

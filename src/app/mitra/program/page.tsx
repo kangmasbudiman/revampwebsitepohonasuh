@@ -11,7 +11,7 @@ import { CalendarDays } from "lucide-react";
 
 const ASSET_ORIGIN = (process.env.API_BASE_URL ?? "").replace(/\/api\/?$/, "");
 
-export const metadata = { title: "Program Saya | Pohon Asuh" };
+export const metadata = { title: "Program Saya" };
 
 type MitraInfoRes = { value?: number; mitra?: { id: number; nama: string } };
 

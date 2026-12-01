@@ -19,7 +19,7 @@ import {
 import { namaDesa } from "@/lib/format";
 import type { OrderTreeMini } from "@/lib/api";
 
-export const metadata = { title: "Detail Pesanan Mitra | Pohon Asuh" };
+export const metadata = { title: "Detail Pesanan Mitra" };
 
 type OrderData = {
   id: number;

@@ -2,7 +2,7 @@ import { requireAdminLevel } from "@/lib/guard";
 import { mapSumberInfo, type ApiSumberInfo } from "@/lib/api";
 import SumberInfoChart from "@/components/admin/sumber-info-chart";
 
-export const metadata = { title: "Sumber Info Pengguna | Pohon Asuh" };
+export const metadata = { title: "Sumber Info Pengguna" };
 
 export default async function AdminSumberInfoPage(props: PageProps<"/admin/sumber-info">) {
   await requireAdminLevel();

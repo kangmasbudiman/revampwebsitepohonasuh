@@ -2,7 +2,7 @@ import { db } from "@/lib/prisma";
 import { deleteFaq, toggleFaq } from "@/lib/actions/faq";
 import FaqForm from "@/components/admin/faq-form";
 
-export const metadata = { title: "Kelola FAQ | Admin Pohon Asuh" };
+export const metadata = { title: "Kelola FAQ" };
 
 export default async function AdminFaqPage() {
   const faqs = await db.faq.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });

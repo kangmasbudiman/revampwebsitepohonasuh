@@ -4,7 +4,7 @@ import { apiGet, mapMitra, mapProgramMitra, type ApiMitra, type ApiProgramMitra 
 import { tambahProgramMitra, hapusProgramMitra, setPersetujuanProgram } from "@/lib/actions/mitra";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 
-export const metadata = { title: "Program Mitra | Pohon Asuh" };
+export const metadata = { title: "Program Mitra" };
 
 export default async function AdminProgramMitraPage(props: PageProps<"/admin/program-mitra">) {
   await requireAdminLevel();

@@ -6,7 +6,7 @@ import { TestimoniForm, PartnerForm } from "@/components/admin/testimoni-forms";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 import { deletePartner, deleteTestimoni } from "@/lib/actions/testimoni";
 
-export const metadata = { title: "Testimoni & Partner | Pohon Asuh" };
+export const metadata = { title: "Testimoni & Partner" };
 
 export default async function AdminTestimoniPage({
   searchParams,

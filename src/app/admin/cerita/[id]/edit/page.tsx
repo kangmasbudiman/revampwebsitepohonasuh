@@ -5,7 +5,7 @@ import { requireAdminLevel } from "@/lib/guard";
 import { apiGet, mapCeritas, type ApiCerita } from "@/lib/api";
 import CeritaForm from "@/components/admin/cerita-form";
 
-export const metadata = { title: "Edit Cerita Dampak | Pohon Asuh" };
+export const metadata = { title: "Edit Cerita Dampak" };
 
 export default async function EditCeritaPage(props: PageProps<"/admin/cerita/[id]/edit">) {
   await requireAdminLevel();

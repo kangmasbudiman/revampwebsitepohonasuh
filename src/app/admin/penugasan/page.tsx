@@ -3,7 +3,7 @@ import SuccessPopup from "@/components/admin/success-popup";
 import { apiGet, mapPenugasan, type ApiPenugasan } from "@/lib/api";
 import DesaPetugasForm from "@/components/admin/desa-petugas-form";
 
-export const metadata = { title: "Penugasan Petugas | Pohon Asuh" };
+export const metadata = { title: "Penugasan Petugas" };
 
 export default async function PenugasanPage({
   searchParams,

@@ -8,7 +8,7 @@ import TemplateForm from "@/components/admin/template-form";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 import { deleteTemplate } from "@/lib/actions/template";
 
-export const metadata = { title: "Template Sertifikat | Pohon Asuh" };
+export const metadata = { title: "Template Sertifikat" };
 
 export default async function AdminTemplateSertifikatPage({
   searchParams,

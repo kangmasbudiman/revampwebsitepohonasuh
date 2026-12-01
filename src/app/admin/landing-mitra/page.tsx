@@ -9,7 +9,7 @@ import {
 import SuccessPopup from "@/components/admin/success-popup";
 import { Image as ImageIcon, Plus, Trash2, UploadCloud } from "lucide-react";
 
-export const metadata = { title: "Landing Mitra | Pohon Asuh" };
+export const metadata = { title: "Landing Mitra" };
 
 const inputCls =
   "mt-1 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:border-night-700 dark:bg-night-950 dark:text-zinc-200";

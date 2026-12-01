@@ -10,7 +10,7 @@ import type { OrderTreeMini } from "@/lib/api";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 import { ChevronLeft, ChevronRight, SearchX } from "lucide-react";
 
-export const metadata = { title: "Pesanan Pohon Mitra | Pohon Asuh" };
+export const metadata = { title: "Pesanan Pohon Mitra" };
 
 type PendingRow = ApiMitraPesanan & {
   mitra_nama: string;

@@ -3,7 +3,7 @@ import SuccessPopup from "@/components/admin/success-popup";
 import { apiGet, mapMitra, mapProgramMitra, type ApiMitra, type ApiProgramMitra } from "@/lib/api";
 import MitraAdopsiKonsepForm from "@/components/admin/mitra-adopsi-konsep-form";
 
-export const metadata = { title: "Input Adopsi Mitra | Pohon Asuh" };
+export const metadata = { title: "Input Adopsi Mitra" };
 
 export default async function AdminAdopsiMitraPage(props: PageProps<"/admin/adopsi-mitra">) {
   await requireAdminLevel();

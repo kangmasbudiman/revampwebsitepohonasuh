@@ -5,7 +5,7 @@ import { apiGet, mapAdopsis, type ApiAdopsi } from "@/lib/api";
 import { namaDesa } from "@/lib/format";
 import AdopsiForm from "@/components/admin/adopsi-form";
 
-export const metadata = { title: "Edit Data Adopsi | Pohon Asuh" };
+export const metadata = { title: "Edit Data Adopsi" };
 
 export default async function EditAdopsiPage(props: PageProps<"/admin/adopsi/[id]/edit">) {
   await requireAdminLevel();

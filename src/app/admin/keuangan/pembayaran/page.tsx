@@ -6,7 +6,7 @@ import { apiGet, mapPembayaranRows, type ApiPembayaranRow } from "@/lib/api";
 import { rupiah } from "@/lib/format";
 import PembayaranTable from "@/components/admin/pembayaran-table";
 
-export const metadata = { title: "Pencatatan Keuangan | Pohon Asuh" };
+export const metadata = { title: "Pencatatan Keuangan" };
 
 // Pencatatan Keuangan: pembayaran pohon yang sudah ditagging. Daftar pohon
 // dihitung HIDUP dari data tagging (kriteria sama dengan chip "Sudah

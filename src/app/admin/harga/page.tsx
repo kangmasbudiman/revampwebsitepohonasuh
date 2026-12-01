@@ -8,7 +8,7 @@ import {
 } from "@/lib/api";
 import HargaTable from "@/components/admin/harga-table";
 
-export const metadata = { title: "Data Harga Pohon | Pohon Asuh" };
+export const metadata = { title: "Data Harga Pohon" };
 
 export default async function DataHargaPage() {
   await requireAdminLevel();

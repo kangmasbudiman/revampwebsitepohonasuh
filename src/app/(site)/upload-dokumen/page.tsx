@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CheckCircle2, ArrowRight, TriangleAlert, TreePine } from "lucide-react";
 import UploadDokumenForm from "@/components/upload-dokumen-form";
 
-export const metadata = { title: "Upload Dokumen Pendukung | Pohon Asuh" };
+export const metadata = { title: "Upload Dokumen Pendukung" };
 
 type CekResult = {
   value?: string | number;

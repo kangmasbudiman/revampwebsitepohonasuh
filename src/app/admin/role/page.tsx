@@ -9,7 +9,7 @@ import {
 } from "@/lib/api";
 import RoleManager from "@/components/admin/role-manager";
 
-export const metadata = { title: "Kelola Role | Pohon Asuh" };
+export const metadata = { title: "Kelola Role" };
 
 export default async function KelolaRolePage({
   searchParams,

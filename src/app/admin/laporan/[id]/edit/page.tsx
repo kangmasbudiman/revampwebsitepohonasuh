@@ -7,7 +7,7 @@ import ConfirmSubmit from "@/components/admin/confirm-submit";
 import SuccessPopup from "@/components/admin/success-popup";
 import { deleteLaporan } from "@/lib/actions/laporan";
 
-export const metadata = { title: "Edit Laporan Kegiatan | Pohon Asuh" };
+export const metadata = { title: "Edit Laporan Kegiatan" };
 
 export default async function EditLaporanPage(
   props: PageProps<"/admin/laporan/[id]/edit">,

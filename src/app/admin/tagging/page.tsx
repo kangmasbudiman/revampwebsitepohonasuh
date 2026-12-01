@@ -15,7 +15,7 @@ import { updateOrderNote, accTagging, hapusFotoTagging } from "@/lib/actions/tag
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 import SuccessPopup from "@/components/admin/success-popup";
 
-export const metadata = { title: "Order Tagging | Pohon Asuh" };
+export const metadata = { title: "Order Tagging" };
 
 const TABS = [
   { value: "1", label: "Baru" },

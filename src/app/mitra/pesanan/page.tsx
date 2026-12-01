@@ -3,7 +3,7 @@ import { apiPost, apiGet, mapDesa, mapProgramMitra, type ApiDesa, type ApiProgra
 import SuccessPopup from "@/components/admin/success-popup";
 import MitraPohonOrderForm from "@/components/mitra/mitra-pohon-order-form";
 
-export const metadata = { title: "Pemesanan Pohon | Pohon Asuh" };
+export const metadata = { title: "Pemesanan Pohon" };
 
 export default async function MitraPesananPage(props: PageProps<"/mitra/pesanan">) {
   const session = await requireUser();

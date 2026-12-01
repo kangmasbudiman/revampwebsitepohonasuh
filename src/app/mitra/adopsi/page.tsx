@@ -3,7 +3,7 @@ import { apiPost, apiGet, mapProgramMitra } from "@/lib/api";
 import MitraAdopsiKonsepForm from "@/components/admin/mitra-adopsi-konsep-form";
 import SuccessPopup from "@/components/admin/success-popup";
 
-export const metadata = { title: "Input Adopsi Mitra | Pohon Asuh" };
+export const metadata = { title: "Input Adopsi Mitra" };
 
 export default async function MitraAdopsiPage(props: PageProps<"/mitra/adopsi">) {
   const session = await requireUser();

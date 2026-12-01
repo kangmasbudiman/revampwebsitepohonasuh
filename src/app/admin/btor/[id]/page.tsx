@@ -30,7 +30,7 @@ import SuccessPopup from "@/components/admin/success-popup";
 import { approveBtor, revisiBtor, updatePencairanBtor } from "@/lib/actions/btor";
 import { bolehMemo } from "@/lib/hak";
 
-export const metadata = { title: "Detail BTOR | Pohon Asuh" };
+export const metadata = { title: "Detail BTOR" };
 
 function fmtTanggal(s: string): string {
   if (!s) return "";

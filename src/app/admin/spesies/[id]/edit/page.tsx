@@ -4,7 +4,7 @@ import { requireAdminLevel } from "@/lib/guard";
 import { apiGet, mapSpeciesDetail } from "@/lib/api";
 import SpeciesForm from "@/components/admin/species-form";
 
-export const metadata = { title: "Edit Spesies | Pohon Asuh" };
+export const metadata = { title: "Edit Spesies" };
 
 export default async function EditSpeciesPage(props: PageProps<"/admin/spesies/[id]/edit">) {
   await requireAdminLevel();

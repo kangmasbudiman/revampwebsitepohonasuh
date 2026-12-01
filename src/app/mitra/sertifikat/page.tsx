@@ -4,7 +4,7 @@ import { namaDesa } from "@/lib/format";
 import Link from "next/link";
 import { Download } from "lucide-react";
 
-export const metadata = { title: "Sertifikat Mitra | Pohon Asuh" };
+export const metadata = { title: "Sertifikat Mitra" };
 
 type AdopsiRow = Record<string, unknown>;
 type GroupedAdopsi = {

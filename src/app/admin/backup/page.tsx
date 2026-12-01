@@ -3,7 +3,7 @@ import SuccessPopup from "@/components/admin/success-popup";
 import { apiGet, backupHeaders, mapBackups, type ApiBackup } from "@/lib/api";
 import BackupTable from "@/components/admin/backup-table";
 
-export const metadata = { title: "Backup Database | Pohon Asuh" };
+export const metadata = { title: "Backup Database" };
 
 export default async function BackupPage({ searchParams }: PageProps<"/admin/backup">) {
   await requireAdminLevel();

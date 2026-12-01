@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/guard";
 import { apiGet, mapLokasi } from "@/lib/api";
 import LaporanForm from "@/components/admin/laporan-form";
 
-export const metadata = { title: "Tambah Laporan Kegiatan | Pohon Asuh" };
+export const metadata = { title: "Tambah Laporan Kegiatan" };
 
 export default async function LaporanBaruPage() {
   const session = await requireAdmin();

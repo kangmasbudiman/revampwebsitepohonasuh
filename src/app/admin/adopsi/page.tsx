@@ -3,7 +3,7 @@ import SuccessPopup from "@/components/admin/success-popup";
 import { apiGet, mapAdopsis, mapDesa, mapMitra, type ApiAdopsi } from "@/lib/api";
 import AdopsiTable from "@/components/admin/adopsi-table";
 
-export const metadata = { title: "Data Adopsi | Pohon Asuh" };
+export const metadata = { title: "Data Adopsi" };
 
 export default async function DataAdopsiPage({
   searchParams,

@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/guard";
 import { apiGet, mapBtors, type ApiBtor } from "@/lib/api";
 import BtorTable from "@/components/admin/btor-table";
 
-export const metadata = { title: "Laporan BTOR | Pohon Asuh" };
+export const metadata = { title: "Laporan BTOR" };
 
 export default async function AdminBtorPage({
   searchParams,

@@ -2,7 +2,7 @@ import { requireAdminLevel } from "@/lib/guard";
 import { apiGet, mapSertifikatRows, type ApiSertifikatRow } from "@/lib/api";
 import SertifikatTable from "@/components/admin/sertifikat-table";
 
-export const metadata = { title: "Kelola Sertifikat | Pohon Asuh" };
+export const metadata = { title: "Kelola Sertifikat" };
 
 export default async function KelolaSertifikatPage({
   searchParams,

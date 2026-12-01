@@ -14,7 +14,7 @@ import TemplateSharePreview from "@/components/admin/template-share-preview";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 import { deleteTemplateShare } from "@/lib/actions/template-share";
 
-export const metadata = { title: "Template Share | Pohon Asuh" };
+export const metadata = { title: "Template Share" };
 
 export default async function AdminTemplateSharePage({
   searchParams,

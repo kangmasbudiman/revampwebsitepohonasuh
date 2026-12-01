@@ -4,7 +4,7 @@ import { requireAdminLevel } from "@/lib/guard";
 import { apiGet, mapPost } from "@/lib/api";
 import BlogForm from "@/components/admin/blog-form";
 
-export const metadata = { title: "Edit Artikel | Pohon Asuh" };
+export const metadata = { title: "Edit Artikel" };
 
 export default async function EditBlogPage(props: PageProps<"/admin/blog/[id]/edit">) {
   await requireAdminLevel();

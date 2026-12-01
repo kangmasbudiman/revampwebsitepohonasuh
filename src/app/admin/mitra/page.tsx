@@ -4,7 +4,7 @@ import { apiGet, mapMitra, type ApiMitra } from "@/lib/api";
 import { tambahMitra, editMitra, hapusMitra, uploadTaggingMitra, setMemberMitra, buatAkunMitra } from "@/lib/actions/mitra";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 
-export const metadata = { title: "Mitra Adopsi | Pohon Asuh" };
+export const metadata = { title: "Mitra Adopsi" };
 
 export default async function AdminMitraPage(props: PageProps<"/admin/mitra">) {
   await requireAdminLevel();

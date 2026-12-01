@@ -1,6 +1,6 @@
 import AdminPesananMitraPage from "../pesanan-mitra/page";
 
-export const metadata = { title: "Riwayat Pesanan Pohon Mitra | Pohon Asuh" };
+export const metadata = { title: "Riwayat Pesanan Pohon Mitra" };
 
 // Halaman Riwayat Pesanan — daftar semua pesanan pohon mitra.
 // Memakai tampilan Pesanan Pohon dengan status dipaksa "semua", TANPA redirect

@@ -13,7 +13,7 @@ import { namaDesa } from "@/lib/format";
 import PetaDesaMapLoader from "@/components/admin/peta-desa-map-loader";
 import PetaDownloadPanel from "@/components/admin/peta-download-panel";
 
-export const metadata = { title: "Kelola Peta Desa | Pohon Asuh" };
+export const metadata = { title: "Kelola Peta Desa" };
 
 const STATUS_CHIP: Record<string, { label: string; className: string }> = {
   total: { label: "Total", className: "pa-btn-primary text-white" },

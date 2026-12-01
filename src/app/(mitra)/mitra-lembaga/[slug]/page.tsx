@@ -3,7 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Building2, MapPin, Globe, CalendarDays, Briefcase, Layers } from "lucide-react";
 
-export const metadata = { title: "Profil Lembaga Mitra | Pohon Asuh" };
+export const metadata = { title: "Profil Lembaga Mitra" };
 
 type LembagaData = {
   id?: number;

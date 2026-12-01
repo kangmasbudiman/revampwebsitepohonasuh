@@ -7,7 +7,7 @@ import BlogForm from "@/components/admin/blog-form";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 import { deleteBlog } from "@/lib/actions/blog";
 
-export const metadata = { title: "Kelola Blog | Pohon Asuh" };
+export const metadata = { title: "Kelola Blog" };
 
 export default async function AdminBlogPage({
   searchParams,

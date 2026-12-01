@@ -6,7 +6,7 @@ import { apiGet, mapMembers, type ApiMember } from "@/lib/api";
 import { kirimPesan, tambahMember } from "@/lib/actions/member";
 import UserTable from "@/components/admin/user-table";
 
-export const metadata = { title: "Kelola User | Pohon Asuh" };
+export const metadata = { title: "Kelola User" };
 
 export default async function KelolaUserPage({
   searchParams,

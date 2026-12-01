@@ -7,7 +7,7 @@ import SpeciesForm from "@/components/admin/species-form";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 import { deleteSpecies } from "@/lib/actions/species";
 
-export const metadata = { title: "Kelola Spesies | Pohon Asuh" };
+export const metadata = { title: "Kelola Spesies" };
 
 export default async function AdminSpeciesPage({
   searchParams,

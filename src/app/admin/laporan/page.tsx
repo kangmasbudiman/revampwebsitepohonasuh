@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/guard";
 import { apiGet, mapLaporans, type ApiLaporan } from "@/lib/api";
 import LaporanTable from "@/components/admin/laporan-table";
 
-export const metadata = { title: "Laporan Kegiatan | Pohon Asuh" };
+export const metadata = { title: "Laporan Kegiatan" };
 
 export default async function AdminLaporanPage({
   searchParams,

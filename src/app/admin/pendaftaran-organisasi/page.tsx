@@ -4,7 +4,7 @@ import { organisasiSetAction } from "@/lib/actions/mitra";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 import Link from "next/link";
 
-export const metadata = { title: "Pendaftaran Organisasi Mitra | Pohon Asuh" };
+export const metadata = { title: "Pendaftaran Organisasi Mitra" };
 
 export default async function AdminPendaftaranOrganisasiPage(props: PageProps<"/admin/pendaftaran-organisasi">) {
   await requireAdminLevel();

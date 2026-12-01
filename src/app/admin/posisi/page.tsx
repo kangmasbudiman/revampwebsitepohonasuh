@@ -2,7 +2,7 @@ import { requireAdminLevel } from "@/lib/guard";
 import { apiGet, mapPosisiPetugasList, type ApiPosisiPetugas } from "@/lib/api";
 import PosisiMapLoader from "@/components/admin/posisi-map-loader";
 
-export const metadata = { title: "Posisi Petugas | Pohon Asuh" };
+export const metadata = { title: "Posisi Petugas" };
 
 const STALE_MS = 6 * 60 * 60 * 1000;
 

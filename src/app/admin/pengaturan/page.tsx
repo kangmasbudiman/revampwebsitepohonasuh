@@ -6,7 +6,7 @@ import KontakForm from "@/components/admin/kontak-form";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 import SosmedIcon from "@/components/sosmed-icon";
 
-export const metadata = { title: "Pengaturan | Pohon Asuh" };
+export const metadata = { title: "Pengaturan" };
 
 type Noadmin = { id: number; nomer: string };
 

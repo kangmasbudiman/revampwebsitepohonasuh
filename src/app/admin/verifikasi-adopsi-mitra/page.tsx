@@ -8,7 +8,7 @@ import { verifikasiAdopsiMitraAction } from "@/lib/actions/mitra";
 import { BadgeCheck, SearchX, Leaf } from "lucide-react";
 import PhotoLightbox from "@/components/admin/photo-lightbox";
 
-export const metadata = { title: "Verifikasi Adopsi Mitra | Pohon Asuh" };
+export const metadata = { title: "Verifikasi Adopsi Mitra" };
 
 type PendingAdopsi = { id: number; nama: string; email: string | null; idpohon: string; desa: string | null; dur: number; tgl_adopt: string | null; memo: string | null; program_id: number | null };
 type PendingInvoice = {

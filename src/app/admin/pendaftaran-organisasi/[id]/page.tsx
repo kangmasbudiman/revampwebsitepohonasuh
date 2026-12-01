@@ -17,7 +17,7 @@ import SuccessPopup from "@/components/admin/success-popup";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 import { organisasiSetAction, mintaDokumenUlangAction } from "@/lib/actions/mitra";
 
-export const metadata = { title: "Detail Pendaftaran Organisasi | Pohon Asuh" };
+export const metadata = { title: "Detail Pendaftaran Organisasi" };
 
 type OrgData = {
   id: number;

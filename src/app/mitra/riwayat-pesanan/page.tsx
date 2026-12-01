@@ -5,7 +5,7 @@ import SuccessPopup from "@/components/admin/success-popup";
 import MitraRiwayatTable, { type RiwayatRow } from "@/components/mitra/riwayat-table";
 import { ChevronLeft, ChevronRight, History, SearchX } from "lucide-react";
 
-export const metadata = { title: "Riwayat Pemesanan | Pohon Asuh" };
+export const metadata = { title: "Riwayat Pemesanan" };
 
 type Summary = { pending: number; approved: number; rejected: number; cancelled: number; dihapus: number; all: number };
 type ListResponse = { data: RiwayatRow[]; total: number; summary?: Summary; page?: number; per_page?: number };

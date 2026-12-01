@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import MitraRegisterForm from "@/components/mitra-register-form";
 
-export const metadata = { title: "Daftar Mitra | Pohon Asuh" };
+export const metadata = { title: "Daftar Mitra" };
 
 export default async function DaftarMitraPage(props: PageProps<"/daftar-mitra">) {
   const sp = await props.searchParams;

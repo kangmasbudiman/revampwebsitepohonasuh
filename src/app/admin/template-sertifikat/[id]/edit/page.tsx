@@ -5,7 +5,7 @@ import { requireAdminLevel } from "@/lib/guard";
 import { apiGet, mapTemplatesertifikatList } from "@/lib/api";
 import TemplateForm from "@/components/admin/template-form";
 
-export const metadata = { title: "Edit Template Sertifikat | Pohon Asuh" };
+export const metadata = { title: "Edit Template Sertifikat" };
 
 export default async function EditTemplatePage(
   props: PageProps<"/admin/template-sertifikat/[id]/edit">,

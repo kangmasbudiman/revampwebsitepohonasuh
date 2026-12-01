@@ -3,7 +3,7 @@ import { apiPost, apiGet, mapTrees, mapProgramMitra, type ApiTree, type ApiProgr
 import LaporanGrafik from "@/components/mitra/laporan-grafik";
 import PengadopsiTable from "@/components/mitra/pengadopsi-table";
 
-export const metadata = { title: "Laporan Mitra | Pohon Asuh" };
+export const metadata = { title: "Laporan Mitra" };
 
 type Pesanan = { id: number; status: string; jumlah: number; desa: string | null; programId: number | null; programNama: string | null };
 

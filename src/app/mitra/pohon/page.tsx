@@ -3,7 +3,7 @@ import { apiPost, mapTrees, type ApiTree } from "@/lib/api";
 import MitraRequestHoldForm from "@/components/mitra/request-hold-form";
 import SuccessPopup from "@/components/admin/success-popup";
 
-export const metadata = { title: "Request Hold Pohon | Pohon Asuh" };
+export const metadata = { title: "Request Hold Pohon" };
 
 export default async function MitraPohonPage(props: PageProps<"/mitra/pohon">) {
   const session = await requireUser();

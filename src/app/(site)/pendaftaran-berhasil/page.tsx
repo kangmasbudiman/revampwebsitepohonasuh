@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CheckCircle2, Clock3, ArrowRight } from "lucide-react";
 import SumberInfoForm from "@/components/sumber-info-form";
 
-export const metadata = { title: "Pendaftaran Diterima | Pohon Asuh" };
+export const metadata = { title: "Pendaftaran Diterima" };
 
 export default async function PendaftaranBerhasilPage(props: PageProps<"/pendaftaran-berhasil">) {
   const sp = await props.searchParams;

@@ -8,7 +8,7 @@ import OnlinePayment from "@/components/online-payment";
 import PaymentForm from "@/components/payment-form";
 import CancelAdoptionButton from "@/components/cancel-adoption-button";
 
-export const metadata = { title: "Pembayaran Adopsi | Pohon Asuh" };
+export const metadata = { title: "Pembayaran Adopsi" };
 
 export default async function MitraBayarPage(props: PageProps<"/mitra/bayar/[invoice]">) {
   const { invoice } = await props.params;

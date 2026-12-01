@@ -79,6 +79,28 @@ export function formatProvinsi(v: string | null | undefined): string {
   return list.length ? list.join(", ") : "—";
 }
 
+// Audit log dari backend tersimpan UTC tanpa suffix zona (mis. "2026-12-01 11:23:23").
+// Browser yang mem-parsing sebagai waktu lokal akan selisih 7 jam — paksa UTC,
+// lalu tampilkan dalam WIB (Asia/Jakarta).
+export function waktuAudit(value: string | null | undefined): string {
+  if (!value) return "—";
+  const asli = String(value).trim();
+  if (!asli) return "—";
+  const punyaZona = /(Z|[+-]\d{2}:?\d{2})$/i.test(asli);
+  const iso = asli.includes("T") ? asli : asli.replace(" ", "T");
+  const d = new Date(punyaZona ? iso : `${iso}Z`);
+  if (Number.isNaN(d.getTime())) return asli;
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(d);
+}
+
 export function tanggal(value: Date | string): string {
   return new Intl.DateTimeFormat("id-ID", {
     day: "numeric",

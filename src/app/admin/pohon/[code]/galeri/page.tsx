@@ -8,7 +8,7 @@ import { deleteTreePhoto } from "@/lib/actions/tree";
 import TreeGalleryForm from "@/components/admin/tree-gallery-form";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 
-export const metadata = { title: "Galeri Pohon | Pohon Asuh" };
+export const metadata = { title: "Galeri Pohon" };
 
 type Foto = { id: number; url: string };
 

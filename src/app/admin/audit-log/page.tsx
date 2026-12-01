@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
+import { waktuAudit } from "@/lib/format";
 import { requireAdminLevel } from "@/lib/guard";
 import { ShieldCheck } from "lucide-react";
 
@@ -90,7 +91,7 @@ export default async function AdminAuditLogPage(props: PageProps<"/admin/audit-l
               <tbody className="divide-y divide-emerald-50 dark:divide-night-800">
                 {rows.map((r) => (
                   <tr key={r.id} className="hover:bg-emerald-50/50 dark:hover:bg-night-800/40">
-                    <td className="px-4 py-3 text-xs text-zinc-500 whitespace-nowrap">{r.created_at ? new Date(r.created_at).toLocaleString("id-ID") : "—"}</td>
+                    <td className="px-4 py-3 text-xs text-zinc-500 whitespace-nowrap">{waktuAudit(r.created_at)}</td>
                     <td className="px-4 py-3 font-medium">{r.user_name ?? "sistem"} {r.user_id ? <span className="font-mono text-[10px] text-zinc-400">#{r.user_id}</span> : null}</td>
                     <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${r.role === "admin" ? "bg-emerald-100 text-emerald-700" : r.role === "mitra" ? "bg-sky-100 text-sky-700" : "bg-zinc-100 text-zinc-600"}`}>{r.role}</span></td>
                     <td className="px-4 py-3 font-medium text-zinc-800 dark:text-zinc-100">{r.aksi ?? "Melakukan aktivitas"}</td>

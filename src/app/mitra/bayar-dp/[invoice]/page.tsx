@@ -7,7 +7,7 @@ import { ArrowLeft } from "lucide-react";
 import DpForm from "@/components/mitra/dp-form";
 import OnlinePaymentDp from "@/components/mitra/online-payment-dp";
 
-export const metadata = { title: "Pembayaran DP | Pohon Asuh" };
+export const metadata = { title: "Pembayaran DP" };
 
 type Invoice = {
   id: number;

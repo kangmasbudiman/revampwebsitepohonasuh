@@ -7,7 +7,7 @@ import SliderForm from "@/components/admin/slider-form";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 import { deleteSlider } from "@/lib/actions/slider";
 
-export const metadata = { title: "Kelola Slider | Pohon Asuh" };
+export const metadata = { title: "Kelola Slider" };
 
 export default async function AdminSliderPage({
   searchParams,

@@ -7,7 +7,7 @@ import ConfirmSubmit from "@/components/admin/confirm-submit";
 import SuccessPopup from "@/components/admin/success-popup";
 import { hapusBtor } from "@/lib/actions/btor";
 
-export const metadata = { title: "Edit BTOR | Pohon Asuh" };
+export const metadata = { title: "Edit BTOR" };
 
 export default async function EditBtorPage(
   props: PageProps<"/admin/btor/[id]/edit">,

@@ -6,7 +6,7 @@ import TaggingUploadForm from "@/components/mitra/tagging-upload-form";
 import { CalendarDays, Check, Image as ImageIcon, Layers3 } from "lucide-react";
 import Link from "next/link";
 
-export const metadata = { title: "Desain Tagging | Pohon Asuh" };
+export const metadata = { title: "Desain Tagging" };
 
 const TEMPLATE_STANDAR = "/images/papan-taging.png";
 

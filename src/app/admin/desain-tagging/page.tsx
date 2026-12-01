@@ -8,7 +8,7 @@ import {
 import SuccessPopup from "@/components/admin/success-popup";
 import { Check, Image as ImageIcon, Trash2, UploadCloud } from "lucide-react";
 
-export const metadata = { title: "Desain Tagging | Pohon Asuh" };
+export const metadata = { title: "Desain Tagging" };
 
 export default async function AdminDesainTaggingPage(props: PageProps<"/admin/desain-tagging">) {
   await requireAdminLevel();

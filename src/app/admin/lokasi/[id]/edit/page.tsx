@@ -4,7 +4,7 @@ import { requireAdminLevel } from "@/lib/guard";
 import { apiGet, mapLokasi, type ApiLokasi } from "@/lib/api";
 import LokasiForm from "@/components/admin/lokasi-form";
 
-export const metadata = { title: "Edit Lokasi | Pohon Asuh" };
+export const metadata = { title: "Edit Lokasi" };
 
 export default async function EditLokasiPage(props: PageProps<"/admin/lokasi/[id]/edit">) {
   await requireAdminLevel();

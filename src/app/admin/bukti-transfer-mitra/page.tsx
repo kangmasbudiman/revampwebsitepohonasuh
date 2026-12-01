@@ -4,7 +4,7 @@ import { Paperclip, SearchX, ArrowRight } from "lucide-react";
 import { rupiah } from "@/lib/format";
 import PhotoLightbox from "@/components/admin/photo-lightbox";
 
-export const metadata = { title: "Bukti Transfer Mitra | Pohon Asuh" };
+export const metadata = { title: "Bukti Transfer Mitra" };
 
 type PendingInvoice = {
   confirmasi_id: number;

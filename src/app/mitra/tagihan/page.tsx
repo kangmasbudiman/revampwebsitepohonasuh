@@ -4,7 +4,7 @@ import { apiPost } from "@/lib/api";
 import SuccessPopup from "@/components/admin/success-popup";
 import { ArrowLeft, Receipt, CheckCircle2, Clock3, TreePine, BadgeCheck, Wallet, BadgeDollarSign, XCircle } from "lucide-react";
 
-export const metadata = { title: "Tagihan Adopsi | Pohon Asuh" };
+export const metadata = { title: "Tagihan Adopsi" };
 
 type InvoiceItem = {
   id: number;

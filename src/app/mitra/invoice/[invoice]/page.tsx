@@ -6,7 +6,7 @@ import { rupiah, tanggal } from "@/lib/format";
 import { ArrowLeft } from "lucide-react";
 import PrintButton from "@/components/print-button";
 
-export const metadata = { title: "Invoice Adopsi | Pohon Asuh" };
+export const metadata = { title: "Invoice Adopsi" };
 
 type Invoice = {
   id: number;
