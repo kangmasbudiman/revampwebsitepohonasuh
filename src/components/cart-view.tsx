@@ -88,7 +88,6 @@ export default function CartView({ loggedIn }: { loggedIn: boolean }) {
   }
 
   const total = items.reduce((s, i) => s + i.priceIdr * (i.years ?? 1), 0);
-  const totalYears = items.reduce((s, i) => s + (i.years ?? 1), 0);
 
   return (
     <div className="space-y-4">
@@ -172,8 +171,7 @@ export default function CartView({ loggedIn }: { loggedIn: boolean }) {
         <h2 className="font-semibold text-emerald-950">{t.summary}</h2>
         <div className="mt-4 flex items-center justify-between text-sm text-zinc-600">
           <span>
-            {items.length} {items.length === 1 ? t.treeWord : t.treesWord} · {totalYears}{" "}
-            {totalYears === 1 ? t.year : t.years}
+            {items.length} {items.length === 1 ? t.treeWord : t.treesWord}
           </span>
           <span className="text-base font-bold text-emerald-700">{rupiah(total)}</span>
         </div>
