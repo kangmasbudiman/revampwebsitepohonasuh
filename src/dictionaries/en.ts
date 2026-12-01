@@ -538,12 +538,12 @@ export const dict: Dict = {
   },
   pages: {
     keranjang: {
-      title: "Cart | Pohon Asuh",
+      title: "Cart",
       heading: "Adoption Cart",
       desc: "Review your chosen trees before continuing to payment.",
     },
     checkout: {
-      title: "Checkout | Pohon Asuh",
+      title: "Checkout",
       heading: "Checkout",
       desc: "Complete your tree adoption order.",
       helpTitle: "Need help?",
@@ -560,7 +560,7 @@ export const dict: Dict = {
       ctaAdopsi: "Adopt a Tree",
     },
     tentang: {
-      title: "About Pohon Asuh",
+      title: "About",
       metaDesc:
         "Get to know the Pohon Asuh program — what tree adoption is, how the funding mechanism works, and how to adopt a tree, step by step.",
       apaItuTitle: "What is Pohon Asuh?",
@@ -1005,7 +1005,7 @@ export const dict: Dict = {
       others: "More Articles",
     },
     cerita: {
-      title: "Impact Stories | Pohon Asuh",
+      title: "Impact Stories",
       heading: "Impact Stories",
       intro:
         "Stories and testimonials from beneficiaries and related parties — a picture of the social and environmental change made possible by adopters' support.",
@@ -1027,7 +1027,7 @@ export const dict: Dict = {
       storyFrom: "Story from",
     },
     laporan: {
-      title: "Activity Reports | Pohon Asuh",
+      title: "Activity Reports",
       heading: "Activity Reports",
       intro:
         "Field activity reports by Pohon Asuh officers, verified by admins — tagging, monitoring, and benefit distribution to forest-management villages.",

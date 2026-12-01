@@ -2,7 +2,7 @@ import { requireAdminLevel } from "@/lib/guard";
 import { getTentangKonten, type ApiTentang } from "@/lib/api";
 import TentangForm from "@/components/admin/tentang-form";
 
-export const metadata = { title: "Tentang Pohon Asuh" };
+export const metadata = { title: "Tentang" };
 
 export default async function AdminTentangPage() {
   await requireAdminLevel();

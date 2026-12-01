@@ -538,12 +538,12 @@ export const dict = {
   },
   pages: {
     keranjang: {
-      title: "Keranjang | Pohon Asuh",
+      title: "Keranjang",
       heading: "Keranjang Adopsi",
       desc: "Periksa pohon pilihanmu sebelum melanjutkan pembayaran.",
     },
     checkout: {
-      title: "Checkout | Pohon Asuh",
+      title: "Checkout",
       heading: "Checkout",
       desc: "Selesaikan pesanan adopsi pohonmu.",
       helpTitle: "Butuh bantuan?",
@@ -560,7 +560,7 @@ export const dict = {
       ctaAdopsi: "Adopsi Pohon",
     },
     tentang: {
-      title: "Tentang Pohon Asuh",
+      title: "Tentang",
       metaDesc:
         "Kenali program Pohon Asuh — apa itu adopsi pohon, bagaimana mekanisme dananya bekerja, dan langkah demi langkah cara mengasuh pohon.",
       apaItuTitle: "Apa itu Pohon Asuh?",
@@ -998,14 +998,14 @@ export const dict = {
       empty: "Belum ada artikel pada kategori ini.",
     },
     blogDetail: {
-      title: "{title} — Blog Pohon Asuh",
+      title: "{title} — Blog",
       notFoundTitle: "Artikel tidak ditemukan",
       back: "← Semua Artikel",
       timesRead: "{n} kali dibaca",
       others: "Artikel Lainnya",
     },
     cerita: {
-      title: "Cerita Dampak | Pohon Asuh",
+      title: "Cerita Dampak",
       heading: "Cerita Dampak",
       intro:
         "Kisah dan testimoni dari penerima manfaat serta pihak terkait — gambaran perubahan sosial dan lingkungan yang terjadi berkat dukungan pengadopsi.",
@@ -1027,7 +1027,7 @@ export const dict = {
       storyFrom: "Kisah dari",
     },
     laporan: {
-      title: "Laporan Kegiatan | Pohon Asuh",
+      title: "Laporan Kegiatan",
       heading: "Laporan Kegiatan",
       intro:
         "Dokumentasi kegiatan lapangan petugas Pohon Asuh yang telah diverifikasi admin — tagging, pemantauan, dan penyaluran manfaat ke desa pengelola hutan.",
