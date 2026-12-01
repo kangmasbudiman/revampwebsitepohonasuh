@@ -22,7 +22,7 @@ import ThemeToggle from "@/components/admin/theme-toggle";
 import GlobalSearch from "@/components/admin/global-search";
 import NotificationBell from "@/components/admin/notification-bell";
 
-function Brand() {
+function Brand({ mitra = false }: { mitra?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
       <Image
@@ -35,7 +35,7 @@ function Brand() {
       <span className="flex flex-col leading-tight">
         <span className="text-base font-bold tracking-tight text-white">Pohon Asuh</span>
         <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300/90">
-          Panel Admin
+          {mitra ? "Panel Mitra" : "Panel Admin"}
         </span>
       </span>
     </span>
@@ -133,7 +133,7 @@ export default function AdminShell({
     <>
       <div className="border-b border-white/10 px-4 py-4">
         <a href="/admin">
-          <Brand />
+          <Brand mitra={mitra} />
         </a>
       </div>
       <div className="flex min-h-0 flex-1 flex-col p-4">
@@ -175,7 +175,7 @@ export default function AdminShell({
             <div className="relative z-10 flex min-h-0 flex-1 flex-col">
               <div className="flex items-center justify-between border-b border-white/10 pr-2 pl-4 py-4">
                 <a href="/admin">
-                  <Brand />
+                  <Brand mitra={mitra} />
                 </a>
                 <button
                   type="button"

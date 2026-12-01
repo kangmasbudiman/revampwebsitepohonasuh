@@ -2,7 +2,7 @@ import { requireUser } from "@/lib/guard";
 import { apiPost, apiGet, mapTrees, mapProgramMitra, type ApiTree, type ApiProgramMitra } from "@/lib/api";
 import Link from "next/link";
 import SuccessPopup from "@/components/admin/success-popup";
-import { TreePine, HeartHandshake, Sprout, CheckCircle, Clock } from "lucide-react";
+import { TreePine, HeartHandshake, Sprout, CheckCircle } from "lucide-react";
 
 export const metadata = { title: "Portal Mitra | Pohon Asuh" };
 
@@ -50,7 +50,6 @@ export default async function MitraDashboardPage(props: PageProps<"/mitra">) {
   }
 
   const certCount = adopsi.filter((a) => a.certnum).length;
-  const menungguVerifikasi = adopsi.filter((a) => !a.certnum).length;
   const programAktif = programs.filter((p) => p.aktif).length;
 
   // Aktivitas terbaru: adopsi + request hold, gabung, urutkan terbaru
@@ -88,7 +87,6 @@ export default async function MitraDashboardPage(props: PageProps<"/mitra">) {
     { label: "Program Aktif", value: programAktif, icon: Sprout, href: "/mitra/program" },
     { label: "Pohon Ditahan", value: heldTrees.length, icon: TreePine, href: "/mitra/pohon" },
     { label: "Adopsi Tercatat", value: adopsi.length, icon: HeartHandshake, href: "/mitra/adopsi" },
-    { label: "Menunggu Verifikasi", value: menungguVerifikasi, icon: Clock, href: "/admin/verifikasi" },
   ];
 
   return (
