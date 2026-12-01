@@ -60,8 +60,15 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
     let rows: Record<string, unknown>[];
     if (status === "adopted") {
       rows = await apiPost<Record<string, unknown>[]>("filtertrees", { adopted: "adopted" });
-      const namaAktif = aktif?.name;
-      if (namaAktif) rows = rows.filter((r) => String(r.desa ?? "") === namaAktif);
+      const normal = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const target = normal(aktif?.name);
+      const targetLabel = normal(aktif?.label);
+      if (target) {
+        rows = rows.filter((r) => {
+          const desa = normal(r.desa);
+          return desa === target || (!!targetLabel && desa === targetLabel);
+        });
+      }
     } else {
       rows = aktif
         ? await apiPost<Record<string, unknown>[]>("pohonbydesa", { desa: aktif.name })
