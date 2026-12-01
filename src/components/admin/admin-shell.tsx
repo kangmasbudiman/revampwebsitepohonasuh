@@ -79,8 +79,9 @@ export default function AdminShell({
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setSearchOpen(true);
+        setSearchOpen((v) => !v);
         setOpenMenu(null);
+        setDrawerOpen(false);
       } else if (e.key === "Escape") {
         setSearchOpen(false);
         setDrawerOpen(false);
@@ -335,7 +336,7 @@ export default function AdminShell({
         </div>
       </nav>
 
-      <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} mitra={mitra} />
     </div>
   );
 }

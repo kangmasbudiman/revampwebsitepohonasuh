@@ -110,7 +110,15 @@ function buildSections(r: ApiGlobalSearch): Section[] {
   ].filter((s) => s.items.length > 0);
 }
 
-export default function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function GlobalSearch({
+  open,
+  onClose,
+  mitra = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  mitra?: boolean;
+}) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [results, setResults] = useState<ApiGlobalSearch>(EMPTY_GLOBAL_SEARCH);
@@ -151,7 +159,7 @@ export default function GlobalSearch({ open, onClose }: { open: boolean; onClose
       setResults(r);
       setLoading(false);
       setActiveIndex(buildSections(r).flatMap((s) => s.items).length > 0 ? 0 : -1);
-    }, 300);
+    }, 200);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, open]);
@@ -165,9 +173,20 @@ export default function GlobalSearch({ open, onClose }: { open: boolean; onClose
 
   if (!open) return null;
 
-  const go = (target: string) => {
+  // Di panel mitra, arahkan ke halaman portal yang sesuai — bukan rute admin.
+  const targetUntuk = (item: Item) => {
+    if (!mitra) return item.target;
+    if (item.key.startsWith("pohon-")) return `/pohon/${encodeURIComponent(item.title)}`;
+    if (item.key.startsWith("member-")) return "/mitra/adopsi";
+    if (item.key.startsWith("sertifikat-")) return "/mitra/sertifikat";
+    if (item.key.startsWith("order-")) return "/mitra/riwayat-pesanan";
+    if (item.key.startsWith("blog-")) return "/blog";
+    return "/lokasi";
+  };
+
+  const go = (item: Item) => {
     onClose();
-    router.push(target);
+    router.push(targetUntuk(item));
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -183,7 +202,7 @@ export default function GlobalSearch({ open, onClose }: { open: boolean; onClose
     } else if (e.key === "Enter") {
       e.preventDefault();
       const item = flat[activeIndex];
-      if (item) go(item.target);
+      if (item) go(item);
     }
   };
 
@@ -226,6 +245,12 @@ export default function GlobalSearch({ open, onClose }: { open: boolean; onClose
             <p className="px-3 py-8 text-center text-sm text-zinc-400 dark:text-zinc-500">
               Tidak ada hasil untuk “{q.trim()}”.
             </p>
+          ) : loading ? (
+            <div className="space-y-2 p-2" aria-label="Mencari">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-12 animate-pulse rounded-xl bg-zinc-100 dark:bg-night-800" />
+              ))}
+            </div>
           ) : (
             sections.map((section) => (
               <div key={section.key} className="mb-1">
@@ -245,7 +270,7 @@ export default function GlobalSearch({ open, onClose }: { open: boolean; onClose
                       type="button"
                       data-search-active={active || undefined}
                       onMouseEnter={() => setActiveIndex(flat.indexOf(item))}
-                      onClick={() => go(item.target)}
+                      onClick={() => go(item)}
                       className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
                         active
                           ? "bg-emerald-50 dark:bg-night-800"
