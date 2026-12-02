@@ -2,6 +2,7 @@ import { requireAdminLevel } from "@/lib/guard";
 import { apiGet } from "@/lib/api";
 import { revokeApiKey } from "@/lib/actions/api-keys";
 import ApiKeyForm from "@/components/admin/api-key-form";
+import ApiDocs from "@/components/admin/api-docs";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 import { KeyRound } from "lucide-react";
 
@@ -130,6 +131,8 @@ export default async function AdminApiKeysPage() {
           </div>
         </section>
       </div>
+
+      <ApiDocs />
     </main>
   );
 }
