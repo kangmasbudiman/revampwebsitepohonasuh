@@ -47,6 +47,7 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
   const SORT_VALUES = ["newest", "oldest", "most-adopted", "least-adopted", "price-asc", "price-desc", "diameter-asc", "diameter-desc", "name-asc", "name-desc"];
   const sort = SORT_VALUES.includes(sortParam) ? sortParam : "newest";
 
+  const normal = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
   let desaList: ApiDesa[] = [];
   let trees: ApiTree[] = [];
   let aktif: ApiDesa | undefined;
@@ -60,7 +61,6 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
     let rows: Record<string, unknown>[];
     if (status === "adopted") {
       rows = await apiPost<Record<string, unknown>[]>("filtertrees", { adopted: "adopted" });
-      const normal = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
       const target = normal(aktif?.name);
       const targetLabel = normal(aktif?.label);
       if (target) {
@@ -76,8 +76,13 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
     }
     trees = mapTrees(rows).filter((t) => byNama.get(t.desa) !== false);
     if (provinsi) {
-      const provByNama = new Map(semua.map((x) => [x.name, x.provinsi]));
-      trees = trees.filter((t) => provByNama.get(t.desa) === provinsi);
+      const provByKunci = new Map<string, string>();
+      for (const x of semua) {
+        for (const kunci of [x.name, x.label, normal(x.name), normal(x.label)]) {
+          if (kunci) provByKunci.set(normal(kunci), x.provinsi ?? "");
+        }
+      }
+      trees = trees.filter((t) => provByKunci.get(normal(t.desa)) === provinsi);
     }
   } catch {
     error = true;
