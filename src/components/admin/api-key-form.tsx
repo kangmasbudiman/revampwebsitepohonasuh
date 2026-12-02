@@ -57,6 +57,23 @@ export default function ApiKeyForm() {
         </div>
       </div>
 
+      <div>
+        <label htmlFor="expiry" className="block text-sm font-medium text-zinc-700 dark:text-zinc-200">
+          Masa berlaku token
+        </label>
+        <select
+          id="expiry"
+          name="expiry_days"
+          defaultValue="30"
+          className="mt-1 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:border-night-700 dark:bg-night-950 dark:text-zinc-100"
+        >
+          <option value="7">7 hari</option>
+          <option value="30">30 hari</option>
+          <option value="90">90 hari</option>
+          <option value="0">Tidak pernah kedaluwarsa</option>
+        </select>
+      </div>
+
       {state.error && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{state.error}</p>
       )}
@@ -87,6 +104,7 @@ export default function ApiKeyForm() {
           </div>
           <p className="mt-2 text-[11px] text-emerald-700">
             Scope: {state.scopes?.join(", ")}
+            {state.expiresAt ? ` · Berlaku sampai ${state.expiresAt}` : " · Tanpa masa berlaku"}
           </p>
         </div>
       )}

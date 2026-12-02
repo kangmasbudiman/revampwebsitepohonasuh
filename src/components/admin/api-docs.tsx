@@ -127,6 +127,7 @@ export default function ApiDocs() {
           <ul className="mt-1 space-y-1 text-xs">
             <li><code>401</code> — token tidak ada, tidak dikenal, atau sudah dicabut.</li>
             <li><code>403</code> — token tidak memiliki scope yang dibutuhkan endpoint.</li>
+            <li>Token bisa diberi masa berlaku 7/30/90 hari atau tanpa batas. Token kedaluwarsa ditolak dengan <code>401</code>.</li>
             <li>Token dicabut langsung berhenti berfungsi; <code>last_used_at</code> dicatat tiap pemakaian.</li>
             <li>Jangan menyimpan token di kode publik atau repository. Simpan di environment variable/server.</li>
           </ul>

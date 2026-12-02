@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdminLevel } from "@/lib/guard";
 import { apiGet, apiPost } from "@/lib/api";
 
-export type ApiKeyState = { token?: string; scopes?: string[]; error?: string };
+export type ApiKeyState = { token?: string; scopes?: string[]; expiresAt?: string | null; error?: string };
 
 const headers = () => ({ "X-Admin-Key": process.env.ADMIN_API_KEY ?? "" });
 
@@ -19,6 +19,7 @@ export async function buatApiKey(_prev: ApiKeyState, formData: FormData): Promis
   const body = new URLSearchParams();
   body.set("nama", nama);
   body.set("iduser", String(session.userId));
+  body.set("expiry_days", String(formData.get("expiry_days") ?? 30));
   for (const s of scopes) body.append("scopes[]", s);
 
   try {
@@ -35,13 +36,14 @@ export async function buatApiKey(_prev: ApiKeyState, formData: FormData): Promis
       value?: string | number;
       token?: string;
       scopes?: string[];
+      expires_at?: string | null;
       pesan?: string;
     };
     if (Number(json.value) !== 200 || !json.token) {
       return { error: json.pesan ?? "Gagal membuat token." };
     }
     revalidatePath("/admin/api-keys");
-    return { token: json.token, scopes: json.scopes ?? scopes };
+    return { token: json.token, scopes: json.scopes ?? scopes, expiresAt: json.expires_at ?? null };
   } catch {
     return { error: "Gagal menghubungi server." };
   }

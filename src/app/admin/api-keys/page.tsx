@@ -14,6 +14,7 @@ type ApiKey = {
   scopes: string[];
   created_by: number | null;
   last_used_at: string | null;
+  expires_at: string | null;
   revoked_at: string | null;
   created_at: string;
 };
@@ -63,6 +64,7 @@ export default async function AdminApiKeysPage() {
                 <tr>
                   <th className="px-4 py-3">Nama</th>
                   <th className="px-4 py-3">Scope</th>
+                  <th className="px-4 py-3">Berlaku sampai</th>
                   <th className="px-4 py-3">Terakhir dipakai</th>
                   <th className="px-4 py-3 text-right">Aksi</th>
                 </tr>
@@ -90,6 +92,9 @@ export default async function AdminApiKeysPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-xs text-zinc-500">
+                      {k.expires_at ? new Date(k.expires_at).toLocaleString("id-ID") : "Selamanya"}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-zinc-500">
                       {k.last_used_at ? new Date(k.last_used_at).toLocaleString("id-ID") : "—"}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -109,7 +114,7 @@ export default async function AdminApiKeysPage() {
                 ))}
                 {keys.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="px-4 py-10 text-center text-zinc-500">
+                    <td colSpan={5} className="px-4 py-10 text-center text-zinc-500">
                       Belum ada token API.
                     </td>
                   </tr>
