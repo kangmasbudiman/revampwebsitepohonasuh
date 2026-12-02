@@ -336,7 +336,7 @@ export function mapDesa(r: Record<string, unknown>): ApiDesa {
   return {
     id: Number(r.id),
     name,
-    slug: slugify(name),
+    slug: r.slug ? String(r.slug) : slugify(name),
     label: r.label ? String(r.label).trim() : null,
     provinsi: r.provinsi ? String(r.provinsi) : null,
     kabupaten: r.kabupaten ? String(r.kabupaten) : null,
