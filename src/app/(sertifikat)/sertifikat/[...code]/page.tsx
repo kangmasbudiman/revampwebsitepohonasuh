@@ -185,6 +185,27 @@ export default async function CertificatePage(props: PageProps<"/sertifikat/[...
   } catch {
     // fallback ke template bawaan
   }
+  // Logo & ucapan mitra (harus sudah disetujui admin).
+  let mitraDesign: { logo_url: string | null; nama_organisasi: string | null; ucapan: string | null } | null = null;
+  try {
+    const mitraId = s.mitra_id ? Number(s.mitra_id) : 0;
+    if (mitraId) {
+      const res = await apiGet<{
+        value?: string | number;
+        data?: { status?: string; logo_url?: string | null; nama_organisasi?: string | null; ucapan?: string | null } | null;
+      }>(`mitrasertifikatdesignget?mitra_id=${mitraId}`);
+      if (res.data?.status === "approved") {
+        mitraDesign = {
+          logo_url: res.data.logo_url ?? null,
+          nama_organisasi: res.data.nama_organisasi ?? null,
+          ucapan: res.data.ucapan ?? null,
+        };
+      }
+    }
+  } catch {
+    // fallback tanpa identitas mitra
+  }
+
   // Pilihan eksplisit (?tpl) tetap paling utama, lalu desain mitra, lalu
   // template utama/bawaan.
   const tplDiminta = templates.find((tpl) => tpl.id === tplParam) ?? null;
@@ -352,6 +373,14 @@ export default async function CertificatePage(props: PageProps<"/sertifikat/[...
         />
 
         <div className="absolute inset-0">
+          {mitraDesign?.logo_url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={mitraDesign.logo_url}
+              alt={mitraDesign.nama_organisasi ?? "Logo mitra"}
+              className="absolute left-[3%] top-[3%] max-h-[9%] max-w-[22%] object-contain"
+            />
+          )}
           <p className="absolute top-[2.27%] right-[2.66%] font-[family-name:var(--font-cert-sans)] text-[1.45cqw] text-[#208745]">
             No.{s.certnum}
           </p>
@@ -402,6 +431,12 @@ export default async function CertificatePage(props: PageProps<"/sertifikat/[...
           <p className="absolute top-[72.89%] left-[23.91%] font-[family-name:var(--font-cert-title)] text-[2.58cqw] font-medium text-[#208745]">
             {jambi}
           </p>
+
+          {mitraDesign?.ucapan && (
+            <p className="absolute bottom-[3%] left-[23.91%] w-[68%] font-[family-name:var(--font-cert-nunito)] text-[1.2cqw] italic leading-[1.25] text-[#3f3e3e]">
+              {mitraDesign.ucapan}
+            </p>
+          )}
 
           {barisPohon.length > 0 && (
             <div className="absolute top-[78.2%] left-[23.91%] w-[54%] font-[family-name:var(--font-cert-sans)]">

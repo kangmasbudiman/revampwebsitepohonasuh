@@ -34,6 +34,7 @@ import {
   Newspaper,
   NotebookPen,
   Paperclip,
+  Send,
   Settings,
   Share2,
   ShieldCheck,
@@ -93,6 +94,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { href: "/admin/mitra-requests", label: "Request Hold Mitra", icon: Clock },
       { href: "/admin/adopsi-mitra", label: "Input Data Pengadopsi", icon: Upload },
       { href: "/admin/verifikasi-adopsi-mitra", label: "Verifikasi Adopsi Mitra", icon: BadgeCheck },
+      { href: "/admin/mitra-sertifikat", label: "Sertifikat Mitra", icon: Award },
       { href: "/admin/bukti-transfer-mitra", label: "Bukti Transfer Mitra", icon: Paperclip },
     ],
   },
@@ -167,6 +169,8 @@ const MITRA_HREFS = new Set([
   "/mitra/adopsi",
   "/mitra/laporan",
   "/mitra/sertifikat",
+  "/mitra/desain-sertifikat",
+  "/mitra/kirim-sertifikat",
   "/mitra/pengaturan",
   "/mitra/audit-log",
 ]);
@@ -181,6 +185,8 @@ const MITRA_ITEMS: Item[] = [
   { href: "/mitra/desain-tagging", label: "Desain Tagging", icon: Share2 },
   { href: "/mitra/laporan", label: "Laporan", icon: ClipboardCheck },
   { href: "/mitra/sertifikat", label: "Sertifikat", icon: Award },
+  { href: "/mitra/desain-sertifikat", label: "Desain Sertifikat", icon: LayoutTemplate },
+  { href: "/mitra/kirim-sertifikat", label: "Kirim Sertifikat", icon: Send },
   { href: "/mitra/pengaturan", label: "Pengaturan", icon: Settings },
   { href: "/mitra/audit-log", label: "Riwayat Aktivitas", icon: ShieldCheck },
 ];
