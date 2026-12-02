@@ -22,6 +22,7 @@ import {
   History,
   Images,
   Info,
+  KeyRound,
   LayoutDashboard,
   LayoutTemplate,
   Leaf,
@@ -141,6 +142,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { href: "/admin/pengaturan", label: "Pengaturan", icon: Settings },
       { href: "/admin/backup", label: "Backup Database", icon: DatabaseBackup },
       { href: "/admin/audit-log", label: "Audit Log", icon: ShieldCheck },
+      { href: "/admin/api-keys", label: "Kelola API", icon: KeyRound },
     ],
   },
 ];
