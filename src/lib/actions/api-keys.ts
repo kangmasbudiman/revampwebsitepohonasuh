@@ -23,7 +23,7 @@ export async function buatApiKey(_prev: ApiKeyState, formData: FormData): Promis
 
   try {
     const res = await fetch(
-      `${process.env.API_BASE_URL}/api/api/admin/tokens`,
+      `${process.env.API_BASE_URL}/api/admin/tokens`,
       {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded", ...headers() },
