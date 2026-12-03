@@ -51,6 +51,11 @@ export default function LoginPage(props: PageProps<"/masuk">) {
           </Link>
         </p>
 
+        {searchParams.session === "expired" && (
+          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            Sesi Anda berakhir setelah 1 jam tanpa aktivitas. Silakan masuk lagi.
+          </div>
+        )}
         {typeof searchParams.terdaftar === "string" && searchParams.terdaftar === "1" && (
           <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
             ✅ Pendaftaran mitra berhasil. Akun Anda menunggu aktivasi dari admin
