@@ -38,6 +38,7 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
   const provinsi = typeof searchParams.provinsi === "string" ? searchParams.provinsi : "";
   const harga = Number(searchParams.harga) || 0;
   const diameter = typeof searchParams.diameter === "string" ? searchParams.diameter : "";
+  const keyword = typeof searchParams.keyword === "string" ? searchParams.keyword.trim() : "";
   const page = Math.max(1, Number(searchParams.page) || 1);
   // Tampilan default (tanpa param) tetap pohon tersedia; submenu header
   // "Adopted" memakai ?status=adopted.
@@ -89,6 +90,17 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
   }
 
   // Filter harga: pill per harga unik pada lingkup lokasi aktif.
+  if (keyword) {
+    const k = normal(keyword);
+    trees = trees.filter(
+      (t) =>
+        normal(t.localName).includes(k) ||
+        normal(t.species).includes(k) ||
+        normal(t.desa).includes(k) ||
+        normal(t.code).includes(k),
+    );
+  }
+
   const hargaList = [...new Set(trees.map((t) => t.priceIdr))]
     .filter((h) => h > 0)
     .sort((a, b) => a - b);
@@ -107,9 +119,10 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
     );
   }
 
-  const qs = (o: { provinsi?: string; lokasi?: string; harga?: number; diameter?: string; page?: number }) => {
+  const qs = (o: { provinsi?: string; lokasi?: string; harga?: number; diameter?: string; page?: number; keyword?: string }) => {
     const sp = new URLSearchParams();
     if (status === "adopted") sp.set("status", "adopted");
+    if (keyword || o.keyword) sp.set("keyword", o.keyword ?? keyword);
     if (o.provinsi) sp.set("provinsi", o.provinsi);
     if (o.lokasi) sp.set("lokasi", o.lokasi);
     if (o.harga) sp.set("harga", String(o.harga));
