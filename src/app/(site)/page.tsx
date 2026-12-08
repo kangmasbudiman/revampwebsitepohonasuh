@@ -117,7 +117,7 @@ export default async function HomePage() {
   const dana = stat?.donasi ?? 0;
   const featured = unggulan.length > 0 ? unggulan : trees.slice(0, 6);
   // label tampilan desa (mis. "Rantau Kermas") untuk kartu section koleksi
-  const labelByNama = new Map(locations.map((x) => [x.name, x.label]));
+  const labelByNama = new Map(locations.map((x) => [x.name, labelLokasi(x)]));
 
   const tagline = s["site.tagline"] ?? "Adopt Trees, Save The World";
   const description = s["site.description"] ?? dict.metadata.defaultDesc;
