@@ -23,7 +23,7 @@ import {
   type ApiTree,
 } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
-import { labelLokasi } from "@/lib/format";
+import { namaDesa } from "@/lib/format";
 import { getDict } from "@/lib/i18n";
 import TreeCard from "@/components/tree-card";
 import PostCard from "@/components/post-card";
@@ -118,7 +118,7 @@ export default async function HomePage() {
   const dana = stat?.donasi ?? 0;
   const featured = unggulan.length > 0 ? unggulan : trees.slice(0, 6);
   // label tampilan desa (mis. "Rantau Kermas") untuk kartu section koleksi
-  const labelByNama = new Map(locations.map((x) => [x.name, labelLokasi(x)]));
+  const labelByNama = new Map(locations.map((x) => [x.name, namaDesa(x.name)]));
 
   const tagline = s["site.tagline"] ?? "Adopt Trees, Save The World";
   const description = s["site.description"] ?? dict.metadata.defaultDesc;
