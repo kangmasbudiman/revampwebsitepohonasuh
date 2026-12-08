@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, Sprout } from "lucide-react";
@@ -22,6 +22,15 @@ export default function RecentAdopters({
   const trackRef = useRef<HTMLDivElement>(null);
   const pausedUntil = useRef(0);
   const [hover, setHover] = useState(false);
+
+  const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const labelDesaNorm = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(labelDesa ?? {}).map(([k, v]) => [norm(k), v]),
+      ),
+    [labelDesa],
+  );
 
   const jeda = () => {
     pausedUntil.current = Date.now() + 10_000;
@@ -133,7 +142,7 @@ export default function RecentAdopters({
                 <span className="font-mono font-semibold text-emerald-700">{it.code}</span>
               </p>
               <p className="mt-0.5 truncate text-xs text-zinc-400">
-                <span>{labelLokasi({ name: it.desa, label: labelDesa?.[it.desa] ?? null })}</span>
+                <span>{labelLokasi({ name: it.desa, label: labelDesaNorm[norm(it.desa)] ?? null })}</span>
                 {it.tanggal ? ` · ${fmtTanggal(it.tanggal)}` : ""}
               </p>
             </div>
