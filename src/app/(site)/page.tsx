@@ -23,6 +23,7 @@ import {
   type ApiTree,
 } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
+import { labelLokasi } from "@/lib/format";
 import { getDict } from "@/lib/i18n";
 import TreeCard from "@/components/tree-card";
 import PostCard from "@/components/post-card";
