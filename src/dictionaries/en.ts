@@ -861,6 +861,8 @@ export const dict: Dict = {
       colAction: "Action",
       emptyFiltered: "No trees match your filters",
       resetFilter: "Reset Filters",
+      searchResult: "Search: {q}",
+      clearSearch: "Clear search",
       filterBadge: "Set up your tree search as needed",
       filterActive: "{n} active filters",
       showTrees: "Show {n} Trees",

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { X } from "lucide-react";
 import { apiGet, apiPost, mapDesa, mapTrees, type ApiDesa, type ApiTree } from "@/lib/api";
 import { labelLokasi, rupiah } from "@/lib/format";
 import { getDict, getLocale } from "@/lib/i18n";
@@ -119,10 +120,11 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
     );
   }
 
-  const qs = (o: { provinsi?: string; lokasi?: string; harga?: number; diameter?: string; page?: number; keyword?: string }) => {
+  const qs = (o: { provinsi?: string; lokasi?: string; harga?: number; diameter?: string; page?: number; keyword?: string | null }) => {
     const sp = new URLSearchParams();
     if (status === "adopted") sp.set("status", "adopted");
-    if (keyword || o.keyword) sp.set("keyword", o.keyword ?? keyword);
+    const kw = o.keyword === undefined ? keyword : o.keyword;
+    if (kw) sp.set("keyword", kw);
     if (o.provinsi) sp.set("provinsi", o.provinsi);
     if (o.lokasi) sp.set("lokasi", o.lokasi);
     if (o.harga) sp.set("harga", String(o.harga));
@@ -207,6 +209,17 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
       <h1 className="text-2xl font-bold text-emerald-950 sm:text-3xl">{d.title}</h1>
       <p className="mt-2 text-sm leading-relaxed text-zinc-600 sm:text-base">{status === "adopted" ? d.introAdopted : d.intro}</p>
 
+      {keyword && (
+        <Link
+          href={qs({ keyword: null })}
+          aria-label={`${d.clearSearch}: ${keyword}`}
+          className="mt-4 inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-medium text-emerald-800 transition hover:bg-emerald-100"
+        >
+          <span className="truncate">{d.searchResult.replaceAll("{q}", keyword)}</span>
+          <X className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        </Link>
+      )}
+
       {error ? (
         <p className="mt-6 text-center text-sm text-zinc-500">
           {d.loadError}{" "}
@@ -231,6 +244,7 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
               lokasi,
               harga: harga ? String(harga) : undefined,
               diameter: diameter || undefined,
+              keyword: keyword || undefined,
               status: status === "adopted" ? "adopted" : undefined,
               page: page > 1 ? String(page) : undefined,
               view: view !== "grid" ? view : undefined,
@@ -258,6 +272,7 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
           lokasi,
           harga: harga ? String(harga) : undefined,
           diameter: diameter || undefined,
+          keyword: keyword || undefined,
           status: status === "adopted" ? "adopted" : undefined,
           page: page > 1 ? String(page) : undefined,
           view: view !== "grid" ? view : undefined,
@@ -307,6 +322,7 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
                 lokasi,
                 harga: harga ? String(harga) : undefined,
                 diameter: diameter || undefined,
+                keyword: keyword || undefined,
                 status: status === "adopted" ? "adopted" : undefined,
                 page: page > 1 ? String(page) : undefined,
                 view: view !== "grid" ? view : undefined,
@@ -354,7 +370,7 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
           {total === 0 && (
             <div className="mt-10 text-center">
               <p className="text-zinc-500">{d.emptyFiltered}</p>
-              <Link href={qs({})} className="mt-3 inline-flex rounded-xl border border-emerald-200 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50">
+              <Link href={qs({ keyword: null })} className="mt-3 inline-flex rounded-xl border border-emerald-200 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50">
                 {d.resetFilter}
               </Link>
             </div>

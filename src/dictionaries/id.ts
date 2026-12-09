@@ -861,6 +861,8 @@ export const dict = {
       colAction: "Aksi",
       emptyFiltered: "Tidak ada pohon yang sesuai filter",
       resetFilter: "Reset Filter",
+      searchResult: "Pencarian: {q}",
+      clearSearch: "Hapus pencarian",
       filterBadge: "Atur pencarian pohon sesuai kebutuhan",
       filterActive: "{n} filter aktif",
       showTrees: "Tampilkan {n} Pohon",
