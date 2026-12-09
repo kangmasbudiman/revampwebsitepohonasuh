@@ -22,7 +22,7 @@ export default async function MitraFooter({ dict }: { dict: Dict }) {
     <div className="bg-emerald-950 text-emerald-100 border-t border-emerald-800">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-5 text-xs">
         <div className="shrink-0">
-          <Image src="/images/logo_putih.png" alt="Pohon Asuh — Save The Tree and Donate Now" width={220} height={62} className="h-14 sm:h-16 w-auto object-contain" priority />
+          <Image src="/images/logo_putih.png" alt={dict.mitra.aria.footerLogo} width={220} height={62} className="h-14 sm:h-16 w-auto object-contain" priority />
         </div>
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
           <Link href="/">{dict.nav.home}</Link>

@@ -8,11 +8,10 @@ import { getDict, getLocale } from "@/lib/i18n";
 import { apiGet, buktiUrl, mapMitraFaq } from "@/lib/api";
 import MitraFooter from "@/components/mitra-footer";
 
-export const metadata = {
-  title: "Kerjasama Mitra",
-  description:
-    "Menjadi mitra Pohon Asuh: buat program adopsi pohon, bagikan ke pengadopsi, pantau dampaknya. Semua terkelola dalam satu platform.",
-};
+export async function generateMetadata() {
+  const m = (await getDict()).mitra.metadata;
+  return { title: m.title, description: m.description };
+}
 
 export default async function KerjasamaMitraPage() {
   // Daftar lembaga mitra (disetujui) untuk section "Mitra Kami" — logo bisa diklik
@@ -63,7 +62,7 @@ export default async function KerjasamaMitraPage() {
       {/* ── HERO ── */}
       <section className="relative isolate bg-emerald-950 text-white">
         {/* background image */}
-        <Image src={heroImage} alt="Raksasa kayu besar di hutan" fill priority sizes="100vw" className="object-cover opacity-80" />
+        <Image src={heroImage} alt={dict.mitra.imgAlt.hero} fill priority sizes="100vw" className="object-cover opacity-80" />
         <div className="absolute inset-0 bg-gradient-to-r from-emerald-950/90 via-emerald-950/60 to-emerald-950/10" />
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 sm:py-24 lg:py-32">
@@ -99,7 +98,7 @@ export default async function KerjasamaMitraPage() {
       <section className="bg-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16 grid gap-10 lg:grid-cols-2 lg:items-center">
           <figure className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl shadow-lg">
-            <Image src="/images/pohon1.jpg" alt="Tim Pohon Asuh di lapangan" fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" />
+            <Image src="/images/pohon1.jpg" alt={dict.mitra.imgAlt.tim} fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" />
           </figure>
           <div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-emerald-950">{dict.mitra.apa.title}</h2>
@@ -181,7 +180,7 @@ export default async function KerjasamaMitraPage() {
             </ul>
           </div>
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-white">
-            <Image src="/images/papan-taging.png" alt="Platform Pohon Asuh" fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" />
+            <Image src="/images/papan-taging.png" alt={dict.mitra.imgAlt.platform} fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" />
           </div>
         </div>
       </section>
@@ -208,9 +207,9 @@ export default async function KerjasamaMitraPage() {
             ))}
           </div>
           <div className="mt-8 grid gap-3 sm:grid-cols-3 lg:grid-cols-3">
-            {[{ icon: <Leaf className="h-6 w-6" />, title: "Bersama Menjaga Hutan untuk Masa Depan", desc: "Kegiatan Kolaborasi", href: "#" },
-              { icon: <TreePine className="h-6 w-6" />, title: "Program Adopsi Pohon oleh Mitra", desc: "Kegiatan Kolaborasi", href: "#" },
-              { icon: <Users className="h-6 w-6" />, title: "Kolaborasi untuk Hutan Lestari", desc: "Kegiatan Kolaborasi", href: "#" }].map((g, i) => (
+            {[{ icon: <Leaf className="h-6 w-6" />, title: dict.mitra.kolaborasi.card1Title, desc: dict.mitra.kolaborasi.desc, href: "#" },
+              { icon: <TreePine className="h-6 w-6" />, title: dict.mitra.kolaborasi.card2Title, desc: dict.mitra.kolaborasi.desc, href: "#" },
+              { icon: <Users className="h-6 w-6" />, title: dict.mitra.kolaborasi.card3Title, desc: dict.mitra.kolaborasi.desc, href: "#" }].map((g, i) => (
               <a key={i} href={g.href} className="group rounded-2xl border border-emerald-100 bg-white p-4 flex items-center gap-3 hover:shadow-md transition">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 group-hover:bg-emerald-200 transition">{g.icon}</span>
                 <span>
@@ -248,12 +247,12 @@ export default async function KerjasamaMitraPage() {
                   key={m.id}
                   href={`/mitra-lembaga/${encodeURIComponent(m.slug)}`}
                   className="group flex aspect-square flex-col items-center justify-center gap-2 sm:gap-3 rounded-2xl sm:rounded-3xl border border-emerald-100 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:border-emerald-300 hover:shadow-xl"
-                  aria-label={`Profil ${m.nama}`}
+                  aria-label={dict.mitra.aria.profile.replaceAll("{name}", m.nama)}
                 >
                   {m.logo ? (
                     <Image
                       src={`${assetOrigin}/assets/${m.logo}`}
-                      alt={`Logo ${m.nama}`}
+                      alt={dict.mitra.aria.logo.replaceAll("{name}", m.nama)}
                       width={88}
                       height={88}
                       className="h-16 w-16 sm:h-20 sm:w-20 object-contain"
@@ -275,7 +274,7 @@ export default async function KerjasamaMitraPage() {
               <p className="mt-2 max-w-md mx-auto text-sm text-emerald-800/80">{dict.mitra.mitraKami.emptyDesc}</p>
               {!session?.mitraId && (
               <Link href="/daftar-mitra" className="mt-6 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-700">
-                Daftar Menjadi Mitra <ArrowRight className="h-4 w-4" aria-hidden />
+                {dict.mitra.hero.cta} <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
               )}
             </div>
@@ -306,7 +305,7 @@ export default async function KerjasamaMitraPage() {
 
       {/* ── FUNNEL CTA ── */}
       <section className="relative isolate bg-emerald-950 text-white">
-        <Image src="/images/pohon1.jpg" alt="Pohon besar besar di hutan" fill sizes="100vw" className="object-cover object-center opacity-70" />
+        <Image src="/images/pohon1.jpg" alt={dict.mitra.imgAlt.cta} fill sizes="100vw" className="object-cover object-center opacity-70" />
         <div className="absolute inset-0 bg-gradient-to-r from-emerald-950/90 via-emerald-950/65 to-emerald-950/20" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-14 flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center justify-between gap-6">
           <div>

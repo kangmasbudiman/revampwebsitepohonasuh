@@ -1076,6 +1076,25 @@ export const dict: Dict = {
       "A tree adoption program protecting customary and village forests together with local communities in Indonesia.",
   },
   mitra: {
+    metadata: {
+      title: "Partner Collaboration",
+      description: "Become a Pohon Asuh partner: create a tree adoption program, share it with adopters, and monitor its impact. All managed in one platform.",
+    },
+    imgAlt: {
+      hero: "A giant tree in the forest",
+      tim: "Pohon Asuh team in the field",
+      platform: "Pohon Asuh platform",
+      cta: "A large tree in the forest",
+    },
+    aria: {
+      brand: "Pohon Asuh — Partner Collaboration",
+      menu: "Menu",
+      openMenu: "Open menu",
+      closeMenu: "Close menu",
+      profile: "Profile of {name}",
+      logo: "Logo of {name}",
+      footerLogo: "Pohon Asuh — Save The Tree and Donate Now",
+    },
     nav: {
       why: "Why Partner",
       who: "Who Can Join",

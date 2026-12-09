@@ -26,7 +26,7 @@ export default function MitraNav({ session = null }: { session?: Session | null 
   return (
     <header className="sticky top-0 z-50 border-b border-emerald-100 bg-white/80 backdrop-blur">
       <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 xl:max-w-7xl">
-        <Link href="/kerjasama-mitra" className="flex shrink-0 items-center gap-2" aria-label="Pohon Asuh — Kerjasama Mitra">
+        <Link href="/kerjasama-mitra" className="flex shrink-0 items-center gap-2" aria-label={dict.mitra.aria.brand}>
           <Image src="/images/logo_icon.png" alt="Pohon Asuh" width={36} height={36} className="rounded-full" />
           <span className="text-lg font-extrabold text-emerald-900">Pohon Asuh</span>
         </Link>
@@ -47,7 +47,7 @@ export default function MitraNav({ session = null }: { session?: Session | null 
                 type="button"
                 onClick={() => setOpen((v) => !v)}
                 className="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 py-1 pl-1 pr-2.5 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100"
-                aria-label="Menu"
+                aria-label={dict.mitra.aria.menu}
                 aria-expanded={open}
               >
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-extrabold text-white">
@@ -58,7 +58,7 @@ export default function MitraNav({ session = null }: { session?: Session | null 
               </button>
               {open && (
                 <>
-                  <button className="fixed inset-0 z-10 cursor-default bg-transparent" onClick={() => setOpen(false)} aria-label="Tutup menu" />
+                  <button className="fixed inset-0 z-10 cursor-default bg-transparent" onClick={() => setOpen(false)} aria-label={dict.mitra.aria.closeMenu} />
                   <div className="absolute right-0 top-full z-20 mt-2 w-56 overflow-hidden rounded-2xl border border-emerald-100 bg-white p-2 shadow-xl shadow-emerald-900/10">
                     <Link href="/mitra" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-zinc-700 transition hover:bg-emerald-50">
                       <LayoutDashboard className="h-4 w-4 text-emerald-700" aria-hidden /> {dict.mitra.nav.dashboard}
@@ -85,7 +85,7 @@ export default function MitraNav({ session = null }: { session?: Session | null 
           )}
           <button
             type="button"
-            aria-label={mobileOpen ? "Tutup menu" : "Buka menu"}
+            aria-label={mobileOpen ? dict.mitra.aria.closeMenu : dict.mitra.aria.openMenu}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((v) => !v)}
             className="rounded-lg p-2 text-emerald-900 transition-colors hover:bg-emerald-50 md:hidden"

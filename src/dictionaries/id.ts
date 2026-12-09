@@ -1076,6 +1076,25 @@ export const dict = {
       "Program adopsi pohon untuk melindungi hutan adat dan hutan desa bersama masyarakat lokal di Indonesia.",
   },
   mitra: {
+    metadata: {
+      title: "Kerjasama Mitra",
+      description: "Menjadi mitra Pohon Asuh: buat program adopsi pohon, bagikan ke pengadopsi, pantau dampaknya. Semua terkelola dalam satu platform.",
+    },
+    imgAlt: {
+      hero: "Raksasa kayu besar di hutan",
+      tim: "Tim Pohon Asuh di lapangan",
+      platform: "Platform Pohon Asuh",
+      cta: "Pohon besar di hutan",
+    },
+    aria: {
+      brand: "Pohon Asuh — Kerjasama Mitra",
+      menu: "Menu",
+      openMenu: "Buka menu",
+      closeMenu: "Tutup menu",
+      profile: "Profil {name}",
+      logo: "Logo {name}",
+      footerLogo: "Pohon Asuh — Save The Tree and Donate Now",
+    },
     nav: {
       why: "Mengapa Mitra",
       who: "Siapa yang Bisa",

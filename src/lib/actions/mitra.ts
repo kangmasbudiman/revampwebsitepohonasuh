@@ -611,7 +611,8 @@ export async function bayarDpOnline(_prev: DpOnlineState, formData: FormData): P
       { idmember: session.userId, id, jumlah, invoice },
     );
     if (Number(res.value) !== 200) {
-      return { error: res.pesan ?? "Gagal membuat tagihan DP online." };
+      console.error("bayarDpOnline ditolak", { value: res.value, pesan: res.pesan });
+      return { error: "Pembayaran online belum tersedia saat ini. Silakan transfer manual atau hubungi admin." };
     }
     return { link: res.link ?? "" };
   } catch {

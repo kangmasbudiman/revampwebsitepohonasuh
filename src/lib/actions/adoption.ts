@@ -332,10 +332,10 @@ export async function createPaymentLink(
     return { error: "Gagal membuat tagihan online. Coba lagi." };
   }
   if (Number(res.code) !== 200 || !res.link) {
-    if (Number(res.code) === 500) {
-      return { error: "Pembayaran online belum tersedia saat ini. Silakan transfer manual." };
-    }
-    return { error: res.message ?? "Gagal membuat tagihan online. Coba lagi." };
+    console.error("createPaymentLink ditolak", { code: res.code, message: res.message });
+    return {
+      error: "Pembayaran online belum tersedia saat ini. Silakan transfer manual atau hubungi admin.",
+    };
   }
 
   revalidatePath(`/dashboard/adopsi/${adopsiSlug({ invoice: String(order.invoice ?? "") })}`);
