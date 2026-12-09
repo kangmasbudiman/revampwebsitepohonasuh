@@ -140,12 +140,21 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
   // Pohon unggulan (pilihan admin, highlight=1 via setPohonterbaik) selalu
   // tampil paling awal; sisanya diacak pada tampilan Semua lokasi agar desa
   // lain berpeluang tampil duluan. (highlight=2 = flag legacy lain, bukan unggulan.)
+  const urutAdopsi = sort === "most-adopted" || sort === "least-adopted";
   const unggulan = trees.filter((t) => t.highlight === 1);
   const biasa = trees.filter((t) => t.highlight !== 1);
-  const ordered = [...unggulan, ...(aktif ? biasa : acakHarian(biasa))];
+  // Urutan adopsi memakai seluruh pohon — flag unggulan tidak boleh
+  // mendahului hasil sorting, kalau tidak labelnya menyesatkan.
+  const ordered = urutAdopsi
+    ? [...trees]
+    : [...unggulan, ...(aktif ? biasa : acakHarian(biasa))];
   if (sort === "oldest") ordered.reverse();
-  if (sort === "most-adopted") ordered.sort((a, b) => (b.highlight ?? 0) - (a.highlight ?? 0));
-  if (sort === "least-adopted") ordered.sort((a, b) => (a.highlight ?? 0) - (b.highlight ?? 0));
+  if (sort === "most-adopted") {
+    ordered.sort((a, b) => b.adoptionCount - a.adoptionCount || a.code.localeCompare(b.code));
+  }
+  if (sort === "least-adopted") {
+    ordered.sort((a, b) => a.adoptionCount - b.adoptionCount || a.code.localeCompare(b.code));
+  }
   if (sort === "price-asc") ordered.sort((a, b) => a.priceIdr - b.priceIdr);
   if (sort === "price-desc") ordered.sort((a, b) => b.priceIdr - a.priceIdr);
   if (sort === "diameter-asc") ordered.sort((a, b) => (a.diameterCm ?? 0) - (b.diameterCm ?? 0));

@@ -215,6 +215,9 @@ export type ApiTree = {
   mitraId: number | null;
   tglExp: string | null;
   highlight: number | null;
+  // Jumlah siklus adopsi pohon ini (dari data_adopsi) — dipakai urutan
+  // "Paling Banyak Diasuh" / "Paling Sedikit Diasuh".
+  adoptionCount: number;
 };
 
 const TREE_STATUS_MAP: Record<string, TreeStatus> = {
@@ -255,6 +258,7 @@ export function mapTree(r: Record<string, unknown>): ApiTree {
     mitraId: r.mitra_id ? Number(r.mitra_id) : null,
     tglExp: r.tgl_exp ? String(r.tgl_exp) : null,
     highlight: num(r.highlight),
+    adoptionCount: Number(r.jml_adopsi) || 0,
   };
 }
 
