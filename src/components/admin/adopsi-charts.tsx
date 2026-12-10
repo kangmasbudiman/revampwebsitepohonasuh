@@ -20,7 +20,7 @@ import {
   YAxis,
 } from "recharts";
 import type { ApiAdopsi } from "@/lib/api";
-import { namaDesa } from "@/lib/format";
+import { kunciDesa, namaDesa } from "@/lib/format";
 
 const AXIS_TICK = { fill: "#94a3b8", fontSize: 11 };
 const GRID_STROKE = "#94a3b8";
@@ -57,9 +57,13 @@ type BarPoint = { tahun: string; total: number };
 export default function AdopsiCharts({
   rows,
   lokasi,
+  lokasiLabel,
+  namaByDesa = {},
 }: {
   rows: ApiAdopsi[];
-  lokasi: string; // filter lokasi tabel ("semua" = semua lokasi)
+  lokasi: string; // kunci desa ternormalisasi ("semua" = semua lokasi)
+  lokasiLabel?: string;
+  namaByDesa?: Record<string, string>;
 }) {
   const [tahun, setTahun] = useState("semua");
 
@@ -79,22 +83,24 @@ export default function AdopsiCharts({
     const perDesa = new Map<string, number>();
     for (const r of idr) {
       if (tahun !== "semua" && r.tglAdopt!.slice(0, 4) !== tahun) continue;
-      perDesa.set(r.desa, (perDesa.get(r.desa) ?? 0) + (r.price ?? 0));
+      const k = kunciDesa(r.desa);
+      if (!k) continue;
+      perDesa.set(k, (perDesa.get(k) ?? 0) + (r.price ?? 0));
     }
     const arr = [...perDesa.entries()]
-      .map(([name, total]) => ({ name: namaDesa(name), total }))
+      .map(([k, total]) => ({ name: namaByDesa[k] || namaDesa(k), total }))
       .sort((a, b) => b.total - a.total);
     if (arr.length > 8) {
       const lainnya = arr.slice(7).reduce((s, x) => s + x.total, 0);
       return [...arr.slice(0, 7), { name: "Lainnya", total: lainnya }];
     }
     return arr;
-  }, [idr, tahun]);
+  }, [idr, tahun, namaByDesa]);
 
   const barData: BarPoint[] = useMemo(() => {
     const perTahun = new Map<string, number>();
     for (const r of idr) {
-      if (lokasi !== "semua" && r.desa !== lokasi) continue;
+      if (lokasi !== "semua" && kunciDesa(r.desa) !== lokasi) continue;
       const y = r.tglAdopt!.slice(0, 4);
       perTahun.set(y, (perTahun.get(y) ?? 0) + (r.price ?? 0));
     }
@@ -183,7 +189,7 @@ export default function AdopsiCharts({
             className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-night-800 dark:text-emerald-300"
             data-testid="bar-lokasi"
           >
-            Lokasi: {lokasi === "semua" ? "Semua" : lokasi}
+            Lokasi: {lokasi === "semua" ? "Semua" : lokasiLabel || lokasi}
           </span>
         </div>
         {barData.length > 0 ? (

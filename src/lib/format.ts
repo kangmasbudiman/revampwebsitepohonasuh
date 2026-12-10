@@ -8,6 +8,13 @@ export function namaDesa(name: string | null | undefined): string {
   return s.replace(/(^|[\s\-'])\p{L}/gu, (c) => c.toUpperCase());
 }
 
+// Kunci normalisasi desa: "Air Tenam", "airtenam", dan "Air  Tenam"
+// dianggap lokasi yang sama. Dipakai filter admin & grafik agar variasi
+// ejaan data lama tidak menghasilkan entri ganda.
+export function kunciDesa(v: string | null | undefined): string {
+  return String(v ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
 // Nama tampilan lokasi di situs publik: "Label Tampilan" yang diisi admin
 // bila ada, selain itu nama desa Title Case.
 export function labelLokasi(d: { label?: string | null; name: string }): string {

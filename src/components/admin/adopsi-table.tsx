@@ -6,7 +6,7 @@ import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { ChevronLeft, ChevronRight, Download, QrCode, Search, Tag, X } from "lucide-react";
 import { certUrl, type ApiAdopsi } from "@/lib/api";
-import { namaDesa } from "@/lib/format";
+import { kunciDesa, namaDesa } from "@/lib/format";
 import { hapusAdopsi } from "@/lib/actions/adopsi";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 import AdopsiCharts from "@/components/admin/adopsi-charts";
@@ -24,11 +24,13 @@ const csvCell = (v: string | number | null | undefined) => {
 export default function AdopsiTable({
   rows,
   provinsiByDesa = {},
+  namaByDesa = {},
   initialQuery = "",
   mitras = [],
 }: {
   rows: ApiAdopsi[];
   provinsiByDesa?: Record<string, string | null>;
+  namaByDesa?: Record<string, string>;
   initialQuery?: string;
   mitras?: { id: number; nama: string }[];
 }) {
@@ -42,30 +44,37 @@ export default function AdopsiTable({
   const [showQr, setShowQr] = useState(false);
   const [qrBase, setQrBase] = useState("");
 
+  const provinsiOf = (desa: string) =>
+    provinsiByDesa[kunciDesa(desa)] ?? provinsiByDesa[desa] ?? null;
+
   const provinsiList = useMemo(
     () =>
       [
         ...new Set(
           rows
-            .map((r) => provinsiByDesa[r.desa] ?? null)
+            .map((r) => provinsiOf(r.desa))
             .filter((p): p is string => !!p),
         ),
       ].sort((a, b) => a.localeCompare(b)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [rows, provinsiByDesa],
   );
 
-  const desaList = useMemo(
-    () =>
-      [
-        ...new Set(
-          rows
-            .filter((r) => provinsi === "semua" || provinsiByDesa[r.desa] === provinsi)
-            .map((r) => r.desa)
-            .filter(Boolean),
-        ),
-      ].sort((a, b) => a.localeCompare(b)),
-    [rows, provinsi, provinsiByDesa],
-  );
+  // Satu entri per lokasi (normalisasi huruf/spasi), dengan nama tampilan
+  // dari tabel desa — menghindari "Air Tenam" dan "airtenam" dobel.
+  const desaList = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const r of rows) {
+      if (provinsi !== "semua" && provinsiOf(r.desa) !== provinsi) continue;
+      const k = kunciDesa(r.desa);
+      if (!k || map.has(k)) continue;
+      map.set(k, namaByDesa[k] || namaDesa(r.desa));
+    }
+    return [...map.entries()]
+      .map(([key, label]) => ({ key, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, provinsi, provinsiByDesa, namaByDesa]);
 
   // Daftar tahun adopsi (dari tglAdopt) untuk filter, urut terbaru dulu.
   const tahunList = useMemo(
@@ -83,8 +92,8 @@ export default function AdopsiTable({
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows.filter((r) => {
-      if (provinsi !== "semua" && provinsiByDesa[r.desa] !== provinsi) return false;
-      if (desa !== "semua" && r.desa !== desa) return false;
+      if (provinsi !== "semua" && provinsiOf(r.desa) !== provinsi) return false;
+      if (desa !== "semua" && kunciDesa(r.desa) !== desa) return false;
       if (tahun !== "semua" && (r.tglAdopt ?? "").slice(0, 4) !== tahun) return false;
       if (mitra !== "semua" && String(r.mitraId ?? "") !== mitra) return false;
       if (!needle) return true;
@@ -96,6 +105,7 @@ export default function AdopsiTable({
         r.invoice.toLowerCase().includes(needle)
       );
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, q, provinsi, desa, tahun, mitra, provinsiByDesa]);
 
   const totalUsd = filtered.reduce((s, r) => s + (r.cur === "USD" ? r.price ?? 0 : 0), 0);
@@ -183,7 +193,12 @@ export default function AdopsiTable({
 
   return (
     <>
-      <AdopsiCharts rows={rows} lokasi={desa} />
+      <AdopsiCharts
+        rows={rows}
+        lokasi={desa}
+        lokasiLabel={desa === "semua" ? "Semua" : namaByDesa[desa] || namaDesa(desa)}
+        namaByDesa={namaByDesa}
+      />
       <div className="mt-6 overflow-hidden rounded-2xl border border-emerald-100 pa-card shadow-sm dark:border-night-700">
       <div className="flex flex-wrap items-center gap-3 border-b border-emerald-100 px-4 py-3 dark:border-night-700">
         <div className="relative">
@@ -228,8 +243,8 @@ export default function AdopsiTable({
         >
           <option value="semua">Semua lokasi</option>
           {desaList.map((d) => (
-            <option key={d} value={d}>
-              {namaDesa(d)}
+            <option key={d.key} value={d.key}>
+              {d.label}
             </option>
           ))}
         </select>
