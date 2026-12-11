@@ -76,25 +76,32 @@ export default function AdopsiTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, provinsi, provinsiByDesa, namaByDesa]);
 
-  // Daftar tahun adopsi (dari tglAdopt) untuk filter, urut terbaru dulu.
+  // Daftar tahun adopsi mengikuti filter lokasi/provinsi/mitra aktif,
+  // supaya opsi tahun relevan (mis. Air Tenam baru mulai 2020).
   const tahunList = useMemo(
-    () =>
-      [
-        ...new Set(
-          rows
-            .map((r) => (r.tglAdopt ?? "").slice(0, 4))
-            .filter((t) => /^\d{4}$/.test(t)),
-        ),
-      ].sort((a, b) => Number(b) - Number(a)),
-    [rows],
+    () => {
+      const set = new Set<string>();
+      for (const r of rows) {
+        if (provinsi !== "semua" && provinsiOf(r.desa) !== provinsi) continue;
+        if (desa !== "semua" && kunciDesa(r.desa) !== desa) continue;
+        if (mitra !== "semua" && String(r.mitraId ?? "") !== mitra) continue;
+        const t = (r.tglAdopt ?? "").slice(0, 4);
+        if (/^\d{4}$/.test(t)) set.add(t);
+      }
+      return [...set].sort((a, b) => Number(b) - Number(a));
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    },
+    [rows, provinsi, desa, mitra, provinsiByDesa],
   );
+
+  const tahunValue = tahun !== "semua" && !tahunList.includes(tahun) ? "semua" : tahun;
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows.filter((r) => {
       if (provinsi !== "semua" && provinsiOf(r.desa) !== provinsi) return false;
       if (desa !== "semua" && kunciDesa(r.desa) !== desa) return false;
-      if (tahun !== "semua" && (r.tglAdopt ?? "").slice(0, 4) !== tahun) return false;
+      if (tahunValue !== "semua" && (r.tglAdopt ?? "").slice(0, 4) !== tahunValue) return false;
       if (mitra !== "semua" && String(r.mitraId ?? "") !== mitra) return false;
       if (!needle) return true;
       return (
@@ -106,7 +113,7 @@ export default function AdopsiTable({
       );
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, q, provinsi, desa, tahun, mitra, provinsiByDesa]);
+  }, [rows, q, provinsi, desa, tahunValue, mitra, provinsiByDesa]);
 
   const totalUsd = filtered.reduce((s, r) => s + (r.cur === "USD" ? r.price ?? 0 : 0), 0);
   const totalIdr = filtered.reduce((s, r) => s + (r.cur !== "USD" ? r.price ?? 0 : 0), 0);
@@ -249,7 +256,7 @@ export default function AdopsiTable({
           ))}
         </select>
         <select
-          value={tahun}
+          value={tahunValue}
           onChange={(e) => {
             setTahun(e.target.value);
             setPage(1);
