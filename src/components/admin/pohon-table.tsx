@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowDown, ArrowDownUp, ArrowUp, Bookmark, ChevronLeft, ChevronRight, RotateCcw, Search, Snowflake, Sun, X } from "lucide-react";
+import { ArrowDown, ArrowDownUp, ArrowUp, Bookmark, ChevronLeft, ChevronRight, Download, RotateCcw, Search, Snowflake, Sun, X } from "lucide-react";
 import type { ApiTree } from "@/lib/api";
 import { namaDesa, rupiah, tampilanStatusTree } from "@/lib/format";
 import StatusBadge from "@/components/status-badge";
@@ -188,6 +188,28 @@ export default function PohonTable({
         <span className="ml-auto text-xs text-zinc-500 dark:text-zinc-400" data-testid="jml-pohon">
           {total.toLocaleString("id-ID")} pohon
         </span>
+        {/* Ekspor semua pohon yang cocok dengan filter & urutan aktif
+            (lintas halaman), bukan hanya baris yang tampil. */}
+        <a
+          href={`/api/admin/pohon-csv?${new URLSearchParams(
+            Object.entries({
+              q,
+              desa,
+              status,
+              unggulan,
+              ...(urut !== "off" ? { sort: "tinggi", dir: urut } : {}),
+            }).filter(([, v]) => v !== ""),
+          ).toString()}`}
+          download
+          data-testid="export-csv-pohon"
+          title={`Unduh ${total.toLocaleString("id-ID")} pohon sesuai filter ke CSV`}
+          aria-disabled={total === 0}
+          className={`inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 dark:border-night-700 dark:text-emerald-300 dark:hover:bg-night-800 ${
+            total === 0 ? "pointer-events-none opacity-50" : ""
+          }`}
+        >
+          <Download className="h-3.5 w-3.5" /> Ekspor CSV
+        </a>
       </div>
 
       {/* Bar pilihan massal — muncul saat ada pohon terpilih via checkbox */}
