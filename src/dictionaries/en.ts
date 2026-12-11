@@ -1083,7 +1083,7 @@ export const dict: Dict = {
     imgAlt: {
       hero: "A giant tree in the forest",
       tim: "Pohon Asuh team in the field",
-      platform: "Pohon Asuh platform",
+      platform: "Pohon Asuh Partner Portal on a laptop",
       cta: "A large tree in the forest",
     },
     aria: {

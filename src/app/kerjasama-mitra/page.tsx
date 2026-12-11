@@ -179,8 +179,10 @@ export default async function KerjasamaMitraPage() {
               ))}
             </ul>
           </div>
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-white">
-            <Image src="/images/papan-taging.png" alt={dict.mitra.imgAlt.platform} fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" />
+          {/* Mockup laptop Portal Mitra (PNG/WebP transparan) — langsung di atas
+              latar gelap, tanpa kartu, agar bentuk laptop tidak terpotong. */}
+          <div className="relative aspect-[1900/1343] w-full">
+            <Image src="/images/mockup-portal-mitra.webp" alt={dict.mitra.imgAlt.platform} fill sizes="(max-width:1024px) 100vw, 50vw" className="object-contain drop-shadow-2xl" />
           </div>
         </div>
       </section>

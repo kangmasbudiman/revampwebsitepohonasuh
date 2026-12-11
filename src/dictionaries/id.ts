@@ -1083,7 +1083,7 @@ export const dict = {
     imgAlt: {
       hero: "Raksasa kayu besar di hutan",
       tim: "Tim Pohon Asuh di lapangan",
-      platform: "Platform Pohon Asuh",
+      platform: "Tampilan Portal Mitra Pohon Asuh di laptop",
       cta: "Pohon besar di hutan",
     },
     aria: {
