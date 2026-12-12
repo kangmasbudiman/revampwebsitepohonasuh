@@ -1,0 +1,283 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, Download, RotateCcw, Search } from "lucide-react";
+import type { ApiTree } from "@/lib/api";
+import { namaDesa, rupiah, tampilanStatusTree, tanggal } from "@/lib/format";
+import StatusBadge from "@/components/status-badge";
+import RowsPerPage from "@/components/admin/rows-per-page";
+
+export type BarisStatusPohon = ApiTree & {
+  pengasuh: string;
+  tglPesan: string | null;
+  tglAdopsi: string | null;
+};
+
+type Jumlah = { semua: number | null; diadopsi: number | null; tersedia: number | null; dipesan: number | null };
+
+const TAB = [
+  { v: "", l: "Semua", k: "semua", aktif: "bg-emerald-700 text-white" },
+  { v: "diadopsi", l: "Diadopsi", k: "diadopsi", aktif: "bg-zinc-700 text-white" },
+  { v: "tersedia", l: "Tersedia", k: "tersedia", aktif: "bg-emerald-600 text-white" },
+  { v: "dipesan", l: "Dipesan", k: "dipesan", aktif: "bg-amber-500 text-white" },
+] as const;
+
+const selectClass =
+  "rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-emerald-500 dark:border-night-700 dark:bg-night-950 dark:text-zinc-100";
+
+// Tabel Status Pohon — paginasi & filter server-side lewat query URL.
+export default function StatusPohonTable({
+  rows,
+  total,
+  page,
+  perPage,
+  status,
+  desa,
+  q,
+  lokasiOpsi,
+  lokasiAktif,
+  jumlah,
+  statusApi,
+  desaApi,
+}: {
+  rows: BarisStatusPohon[];
+  total: number;
+  page: number;
+  perPage: number;
+  status: string;
+  desa: string;
+  q: string;
+  lokasiOpsi: { value: string; label: string; provinsi: string }[];
+  lokasiAktif: string;
+  jumlah: Jumlah;
+  statusApi: string;
+  desaApi: string;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const sp = useSearchParams();
+  const [qKetik, setQKetik] = useState(q);
+
+  const ubah = useCallback(
+    (patch: Record<string, string | null>) => {
+      const p = new URLSearchParams(sp.toString());
+      for (const [k, v] of Object.entries(patch)) {
+        if (v === null || v === "") p.delete(k);
+        else p.set(k, v);
+      }
+      router.push(`${pathname}?${p.toString()}`, { scroll: false });
+    },
+    [sp, router, pathname],
+  );
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (qKetik !== q) ubah({ q: qKetik || null, page: null });
+    }, 400);
+    return () => clearTimeout(t);
+  }, [qKetik, q, ubah]);
+
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
+  const adaFilter = q !== "" || desa !== "" || status !== "";
+  const provinsiGrup = [...new Set(lokasiOpsi.map((l) => l.provinsi))];
+  const csvHref = `/api/admin/pohon-csv?${new URLSearchParams(
+    Object.entries({ q, desa: desaApi, status: statusApi }).filter(([, v]) => v !== ""),
+  ).toString()}`;
+
+  return (
+    <>
+      {/* Kartu status = filter cepat */}
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4" role="group" aria-label="Filter status pohon">
+        {TAB.map((t) => {
+          const aktif = status === t.v;
+          const n = jumlah[t.k];
+          return (
+            <button
+              key={t.k}
+              type="button"
+              aria-pressed={aktif}
+              data-testid={`tab-status-${t.k}`}
+              onClick={() => ubah({ status: t.v || null, page: null })}
+              className={`rounded-2xl border px-4 py-3 text-left shadow-sm transition-colors ${
+                aktif
+                  ? `${t.aktif} border-transparent`
+                  : "border-emerald-100 pa-card hover:border-emerald-300 dark:border-night-700"
+              }`}
+            >
+              <span className={`text-xs font-semibold ${aktif ? "text-white/85" : "text-zinc-500 dark:text-zinc-400"}`}>
+                {t.l}
+                {lokasiAktif ? ` · ${lokasiAktif}` : ""}
+              </span>
+              <span className="mt-1 block text-2xl font-bold tabular-nums">
+                {n === null ? "—" : n.toLocaleString("id-ID")}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-6 overflow-hidden rounded-2xl border border-emerald-100 pa-card shadow-sm dark:border-night-700">
+        <div className="flex flex-wrap items-center gap-3 border-b border-emerald-100 px-4 py-3 dark:border-night-700">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-zinc-400" />
+            <input
+              value={qKetik}
+              onChange={(e) => setQKetik(e.target.value)}
+              aria-label="Cari pohon"
+              placeholder="Cari kode / nama lokal / spesies…"
+              className="w-64 rounded-xl border border-zinc-200 bg-white py-2 pr-3 pl-9 text-sm text-zinc-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:border-night-700 dark:bg-night-950 dark:text-zinc-100 dark:focus:border-emerald-400 dark:focus:ring-emerald-900/40"
+            />
+          </div>
+          <select
+            value={desa || "semua"}
+            onChange={(e) => ubah({ desa: e.target.value === "semua" ? null : e.target.value, page: null })}
+            aria-label="Filter lokasi"
+            className={selectClass}
+          >
+            <option value="semua">Semua lokasi</option>
+            {provinsiGrup.map((p) => (
+              <optgroup key={p} label={p}>
+                {lokasiOpsi
+                  .filter((l) => l.provinsi === p)
+                  .map((l) => (
+                    <option key={l.value} value={l.value}>
+                      {l.label}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
+          </select>
+          <select
+            value={status || "semua"}
+            onChange={(e) => ubah({ status: e.target.value === "semua" ? null : e.target.value, page: null })}
+            aria-label="Filter status"
+            className={selectClass}
+          >
+            <option value="semua">Semua status</option>
+            <option value="diadopsi">Diadopsi</option>
+            <option value="tersedia">Tersedia</option>
+            <option value="dipesan">Dipesan</option>
+          </select>
+          {adaFilter && (
+            <button
+              type="button"
+              onClick={() => {
+                setQKetik("");
+                ubah({ q: null, desa: null, status: null, page: null });
+              }}
+              className="inline-flex items-center gap-1 rounded-xl border border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 dark:border-night-700 dark:text-zinc-300 dark:hover:bg-night-800"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Reset
+            </button>
+          )}
+          <span className="ml-auto text-xs text-zinc-500 dark:text-zinc-400" data-testid="jml-status-pohon">
+            {total.toLocaleString("id-ID")} pohon
+          </span>
+          <a
+            href={csvHref}
+            download
+            title={`Unduh ${total.toLocaleString("id-ID")} pohon sesuai filter ke CSV`}
+            aria-disabled={total === 0}
+            className={`inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 dark:border-night-700 dark:text-emerald-300 dark:hover:bg-night-800 ${
+              total === 0 ? "pointer-events-none opacity-50" : ""
+            }`}
+          >
+            <Download className="h-3.5 w-3.5" /> Ekspor CSV
+          </a>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[900px] text-left text-sm">
+            <thead className="pa-thead border-b border-emerald-100 dark:border-night-700">
+              <tr>
+                <th className="px-4 py-3 font-semibold">No</th>
+                <th className="px-4 py-3 font-semibold">Kode</th>
+                <th className="px-4 py-3 font-semibold">Pohon</th>
+                <th className="px-4 py-3 font-semibold">Lokasi</th>
+                <th className="px-4 py-3 font-semibold">Status</th>
+                <th className="px-4 py-3 text-right font-semibold">Harga</th>
+                <th className="px-4 py-3 font-semibold">Pengasuh / Pemesan</th>
+                <th className="px-4 py-3 font-semibold">Tanggal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-4 py-10 text-center text-zinc-500 dark:text-zinc-400">
+                    Tidak ada pohon yang cocok dengan filter.
+                  </td>
+                </tr>
+              ) : (
+                rows.map((t, i) => {
+                  const st = tampilanStatusTree(t);
+                  const orang =
+                    t.status === "ADOPTED" ? t.pengasuh : t.reservedName || (t.status === "RESERVED" ? t.pengasuh : "");
+                  const tgl =
+                    t.status === "ADOPTED" && t.tglAdopsi
+                      ? `Diadopsi ${tanggal(t.tglAdopsi)}`
+                      : t.status === "RESERVED" && t.tglPesan
+                        ? `Dipesan ${tanggal(t.tglPesan)}`
+                        : "";
+                  return (
+                    <tr
+                      key={t.id}
+                      className="border-b border-emerald-50 last:border-0 hover:bg-emerald-50/40 dark:border-night-800 dark:hover:bg-night-900/60"
+                    >
+                      <td className="px-4 py-3 text-zinc-500 tabular-nums">{(page - 1) * perPage + i + 1}</td>
+                      <td className="px-4 py-3">
+                        <Link
+                          href={`/admin/pohon/${encodeURIComponent(t.code)}`}
+                          className="font-mono text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                        >
+                          {t.code}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-emerald-950 dark:text-emerald-50">{t.localName || "—"}</p>
+                        <p className="text-xs text-zinc-500 italic dark:text-zinc-400">{t.species || "—"}</p>
+                      </td>
+                      <td className="px-4 py-3">{namaDesa(t.desa)}</td>
+                      <td className="px-4 py-3">
+                        <StatusBadge label={st.label} className={st.className} />
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums">{rupiah(t.priceIdr)}</td>
+                      <td className="px-4 py-3">{orang && orang !== "-" && orang !== "0" ? orang : "—"}</td>
+                      <td className="px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">{tgl || "—"}</td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-emerald-100 px-4 py-3 dark:border-night-700">
+          <RowsPerPage value={perPage} onChange={(n) => ubah({ per: String(n), page: null })} />
+          <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => ubah({ page: String(page - 1) })}
+              aria-label="Halaman sebelumnya"
+              className="rounded-lg border border-emerald-200 p-1.5 disabled:opacity-40 dark:border-night-700"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            Halaman {Math.min(page, totalPages)} dari {totalPages}
+            <button
+              type="button"
+              disabled={page >= totalPages}
+              onClick={() => ubah({ page: String(page + 1) })}
+              aria-label="Halaman berikutnya"
+              className="rounded-lg border border-emerald-200 p-1.5 disabled:opacity-40 dark:border-night-700"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

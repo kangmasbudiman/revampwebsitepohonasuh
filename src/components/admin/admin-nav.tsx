@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
+  ChartPie,
   Award,
   BadgeDollarSign,
   Ban,
@@ -59,6 +60,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Dashboard",
     items: [
       { href: "/admin", label: "Ringkasan", icon: LayoutDashboard },
+      { href: "/admin/status-pohon", label: "Status Pohon", icon: ChartPie },
       { href: "/admin/pemantauan", label: "Pemantauan", icon: Activity },
     ],
   },
