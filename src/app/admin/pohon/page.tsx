@@ -1,5 +1,6 @@
 import { apiGet, mapDesa, mapTrees, type ApiDesa, type ApiTree } from "@/lib/api";
 import { requireAdminLevel } from "@/lib/guard";
+import { desaUntukApi } from "@/lib/desa-filter";
 import Link from "next/link";
 import TreeForm from "@/components/admin/tree-form";
 import PohonTable from "@/components/admin/pohon-table";
@@ -26,7 +27,7 @@ export default async function AdminTreePage(props: PageProps<"/admin/pohon">) {
   try {
     const sp = new URLSearchParams({ page: String(page), per_page: String(perPage) });
     if (q) sp.set("q", q);
-    if (desa) sp.set("desa", desa);
+    if (desa) sp.set("desa", await desaUntukApi(desa));
     if (status) sp.set("status", status);
     // Tab "Dipesan" = filter status RESERVED_ADMIN (konsep frontend).
     if (unggulan === "dipesan") {

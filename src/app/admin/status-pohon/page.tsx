@@ -1,6 +1,7 @@
 import { requireAdminLevel } from "@/lib/guard";
 import { apiGet, mapDesa, mapTrees, type ApiDesa } from "@/lib/api";
 import { namaDesa } from "@/lib/format";
+import { desaUntukApi } from "@/lib/desa-filter";
 import StatusPohonTable, { type BarisStatusPohon } from "@/components/admin/status-pohon-table";
 import StatusPohonChart from "@/components/admin/status-pohon-chart";
 
@@ -39,7 +40,7 @@ export default async function StatusPohonPage(props: PageProps<"/admin/status-po
   }
 
   // Filter dasar (lokasi + pencarian) dipakai tabel & hitungan tiap tab.
-  const desaApi = desa ? await nilaiDesaApi(desa, desaList) : "";
+  const desaApi = desa ? await desaUntukApi(desa, desaList) : "";
   const dasar = new URLSearchParams();
   if (desaApi) dasar.set("desa", desaApi);
   if (q) dasar.set("q", q);
@@ -138,20 +139,4 @@ function tampilLokasi(d: ApiDesa): string {
   const label = (d.label ?? "").trim();
   if (label && (label.includes(" ") || label !== label.toLowerCase())) return label;
   return namaDesa(d.name) || label;
-}
-
-// API mencocokkan kolom data_pohon.desa persis, padahal sebagian lokasi
-// menyimpan pohonnya dengan nama ("Long Pada") dan sebagian dengan label
-// slug ("longlake"). Pakai nama; bila kosong, coba label.
-async function nilaiDesaApi(desa: string, desaList: ApiDesa[]): Promise<string> {
-  const label = desaList.find((d) => d.name === desa)?.label?.trim();
-  if (!label || label.toLowerCase() === desa.toLowerCase()) return desa;
-  try {
-    const res = await apiGet<{ total?: number }>(
-      `pohonmapall?page=1&per_page=1&desa=${encodeURIComponent(desa)}`,
-    );
-    return Number(res.total) > 0 ? desa : label;
-  } catch {
-    return desa;
-  }
 }

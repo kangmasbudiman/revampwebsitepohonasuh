@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { apiGet, mapTrees, type ApiTree } from "@/lib/api";
 import { namaDesa, tampilanStatusTree } from "@/lib/format";
+import { desaUntukApi } from "@/lib/desa-filter";
 
 // Ekspor CSV Kelola Pohon. Tabel admin paginasi server-side, jadi ekspor
 // memutar seluruh halaman pohonmapall (maks 200/halaman di backend) dengan
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest) {
 
   const filter = new URLSearchParams({ per_page: String(PER_PAGE) });
   if (q) filter.set("q", q);
-  if (desa) filter.set("desa", desa);
+  if (desa) filter.set("desa", await desaUntukApi(desa));
   if (status) filter.set("status", status);
   // Sama dengan halaman: tab "Dipesan" = status RESERVED_ADMIN.
   if (unggulan === "dipesan") filter.set("status", "RESERVED_ADMIN");
