@@ -7,10 +7,11 @@ import {
   mapTrees,
   type ApiDesa,
   type ApiPengajuanBeku,
+  isDefaultTreePhoto,
   type ApiTree,
 } from "@/lib/api";
 import { requireAdmin } from "@/lib/guard";
-import { labelLokasi, namaDesa, sebutanDesa } from "@/lib/format";
+import { kunciDesa, labelLokasi, namaDesa, sebutanDesa } from "@/lib/format";
 import SuccessPopup from "@/components/admin/success-popup";
 import PembekuanPanel from "@/components/admin/pembekuan-panel";
 import PembekuanTable from "@/components/admin/pembekuan-table";
@@ -72,9 +73,25 @@ export default async function PembekuanPohonPage(props: PageProps<"/admin/pohon/
 
   // Kandidat pohon untuk panel "Bekukan Pohon": yang masih tersedia,
   // bukan pohon beku, dan hanya desa milik pengelola.
+  // data_pohon.desa kadang berisi nama ("Long Pada"), kadang label slug
+  // ("longlake") — samakan ke nama desa agar cocok dengan pilihan lokasi.
+  const kunciKeNama = new Map<string, string>();
+  for (const d of desas) {
+    for (const k of [kunciDesa(d.name), kunciDesa(d.label)]) if (k) kunciKeNama.set(k, d.name);
+  }
+  const kodeTerlihat = new Set<string>();
   const tersedia = tersediaAll
+    .map((t) => ({ ...t, desa: kunciKeNama.get(kunciDesa(t.desa)) ?? t.desa }))
     .filter((t) => !t.frozen && (!namaDiizinkan || namaDiizinkan.has(t.desa)))
-    .map(({ code, localName, desa }) => ({ code, localName, desa }));
+    // idpohon tidak unik di data_pohon (data lama ganda) — satu baris per
+    // kode, karena pembekuan pun dikirim per kode.
+    .filter((t) => !kodeTerlihat.has(t.code) && !!kodeTerlihat.add(t.code))
+    .map(({ code, localName, desa, photoUrl }) => ({
+      code,
+      localName,
+      desa,
+      foto: isDefaultTreePhoto(photoUrl) ? null : photoUrl,
+    }));
 
   // Rekap jumlah pohon beku per desa, terbanyak lebih dulu.
   const jumlahPerDesa = new Map<string, number>();

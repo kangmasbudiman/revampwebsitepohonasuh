@@ -1,15 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search, Snowflake } from "lucide-react";
+import { ImageOff, Search, Snowflake } from "lucide-react";
 import { freezeTrees } from "@/lib/actions/tree";
 import { toggleLokasiBeku } from "@/lib/actions/lokasi";
 import SubmitButton from "@/components/admin/submit-button";
+import FotoPohonMini from "@/components/admin/foto-pohon-mini";
 
 type TreePilihan = {
   code: string;
   localName: string;
   desa: string;
+  // null = belum ada foto (kosong / gambar default backend)
+  foto: string | null;
 };
 
 // Panel "Pembekuan Pohon" (menu Pembekuan Pohon): admin memilih target
@@ -26,17 +29,26 @@ export default function PembekuanPanel({
   const [desa, setDesa] = useState<string>(desas[0] ?? "");
   const [q, setQ] = useState("");
   const [terpilih, setTerpilih] = useState<Set<string>>(new Set());
+  const [foto, setFoto] = useState<"semua" | "tanpa" | "ada">("semua");
+
+  // Pohon pada desa terpilih (sebelum filter foto & pencarian) — dasar
+  // hitungan chip foto.
+  const diDesa = useMemo(
+    () => tersedia.filter((t) => desa === "semua" || t.desa === desa),
+    [tersedia, desa],
+  );
+  const jmlTanpaFoto = diDesa.filter((t) => !t.foto).length;
 
   const daftar = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return tersedia.filter(
+    return diDesa.filter(
       (t) =>
-        (desa === "semua" || t.desa === desa) &&
+        (foto === "semua" || (foto === "tanpa" ? !t.foto : !!t.foto)) &&
         (!needle ||
           t.code.toLowerCase().includes(needle) ||
           t.localName.toLowerCase().includes(needle)),
     );
-  }, [tersedia, desa, q]);
+  }, [diDesa, foto, q]);
 
   const semuaTerpilih = daftar.length > 0 && daftar.every((t) => terpilih.has(t.code));
 
@@ -155,7 +167,34 @@ export default function PembekuanPanel({
                 </button>
               )}
             </div>
-            <div className="relative mt-1">
+            <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Filter foto pohon">
+              {(
+                [
+                  { v: "semua", l: `Semua (${diDesa.length})` },
+                  { v: "tanpa", l: `Tanpa foto (${jmlTanpaFoto})` },
+                  { v: "ada", l: `Ada foto (${diDesa.length - jmlTanpaFoto})` },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.v}
+                  type="button"
+                  aria-pressed={foto === f.v}
+                  data-testid={`filter-foto-${f.v}`}
+                  onClick={() => setFoto(f.v)}
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    foto === f.v
+                      ? f.v === "tanpa"
+                        ? "bg-amber-500 text-white"
+                        : "pa-btn-primary text-white"
+                      : "border border-emerald-200 text-emerald-800 hover:bg-emerald-50 dark:border-night-700 dark:text-emerald-300 dark:hover:bg-night-800"
+                  }`}
+                >
+                  {f.v === "tanpa" && <ImageOff className="h-3 w-3" aria-hidden />}
+                  {f.l}
+                </button>
+              ))}
+            </div>
+            <div className="relative mt-2">
               <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-zinc-400" />
               <input
                 id="cari-pohon-beku"
@@ -165,7 +204,7 @@ export default function PembekuanPanel({
                 className="w-full rounded-xl border border-zinc-200 bg-white py-2 pr-3 pl-9 text-sm text-zinc-900 outline-none focus:border-emerald-500 dark:border-night-700 dark:bg-night-950 dark:text-zinc-100"
               />
             </div>
-            <div className="mt-2 max-h-64 overflow-y-auto rounded-xl border border-zinc-200 dark:border-night-700">
+            <div className="mt-2 max-h-[28rem] overflow-y-auto rounded-xl border border-zinc-200 dark:border-night-700">
               {daftar.length === 0 ? (
                 <p className="px-3 py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
                   Tidak ada pohon tersedia yang cocok.
@@ -173,8 +212,9 @@ export default function PembekuanPanel({
               ) : (
                 <ul className="divide-y divide-zinc-100 dark:divide-night-800">
                   {daftar.map((t) => (
-                    <li key={t.code}>
-                      <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-emerald-50/60 dark:hover:bg-night-800/60">
+                    <li key={t.code} className="flex items-center gap-3 px-3 py-2 hover:bg-emerald-50/60 dark:hover:bg-night-800/60">
+                      <FotoPohonMini url={t.foto} kode={t.code} />
+                      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-sm">
                         <input
                           type="checkbox"
                           aria-label={`Pilih ${t.code}`}
@@ -188,7 +228,12 @@ export default function PembekuanPanel({
                         <span className="min-w-0 flex-1 truncate text-zinc-700 dark:text-zinc-200">
                           {t.localName}
                         </span>
-                        <span className="text-xs text-zinc-500 dark:text-zinc-400">{t.desa}</span>
+                        {!t.foto && (
+                          <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                            Belum ada foto
+                          </span>
+                        )}
+                        <span className="shrink-0 text-xs text-zinc-500 dark:text-zinc-400">{t.desa}</span>
                       </label>
                     </li>
                   ))}

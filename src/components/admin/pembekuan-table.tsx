@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { Search, Sun } from "lucide-react";
-import type { ApiTree } from "@/lib/api";
+import { isDefaultTreePhoto, type ApiTree } from "@/lib/api";
 import { namaDesa, tampilanStatusTree } from "@/lib/format";
 import StatusBadge from "@/components/status-badge";
 import { unfreezeTrees } from "@/lib/actions/tree";
 import SubmitButton from "@/components/admin/submit-button";
+import FotoPohonMini from "@/components/admin/foto-pohon-mini";
 
 // Daftar pohon yang sedang dibekukan + pembukaan pembekuan (satu / beberapa).
 // Untuk pengelola desa (bisaBuka=false) tabel hanya menampilkan status.
@@ -123,6 +124,7 @@ export default function PembekuanTable({
                     />
                   </th>
                 )}
+                <th className="px-4 py-3 font-semibold">Foto</th>
                 <th className="px-4 py-3 font-semibold">Kode</th>
                 <th className="px-4 py-3 font-semibold">Pohon</th>
                 <th className="px-4 py-3 font-semibold">Lokasi</th>
@@ -133,7 +135,7 @@ export default function PembekuanTable({
             </thead>
             <tbody className="divide-y divide-emerald-50 dark:divide-night-800">
               {barisHalaman.map((t) => (
-                <tr key={t.code} className="hover:bg-emerald-50/50 dark:hover:bg-night-800/40">
+                <tr key={t.id} className="hover:bg-emerald-50/50 dark:hover:bg-night-800/40">
                   {bisaBuka && (
                     <td className="px-4 py-3">
                       <input
@@ -145,6 +147,9 @@ export default function PembekuanTable({
                       />
                     </td>
                   )}
+                  <td className="px-4 py-2">
+                    <FotoPohonMini url={isDefaultTreePhoto(t.photoUrl) ? null : t.photoUrl} kode={t.code} />
+                  </td>
                   <td className="px-4 py-3 font-mono text-xs font-semibold text-emerald-900 dark:text-emerald-100">
                     {t.code}
                   </td>
@@ -180,7 +185,7 @@ export default function PembekuanTable({
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={bisaBuka ? 7 : 5} className="px-4 py-10 text-center text-zinc-500 dark:text-zinc-400">
+                  <td colSpan={bisaBuka ? 8 : 6} className="px-4 py-10 text-center text-zinc-500 dark:text-zinc-400">
                     {frozen.length === 0
                       ? "Tidak ada pohon yang sedang dibekukan."
                       : "Tidak ada pohon yang cocok dengan pencarian."}
