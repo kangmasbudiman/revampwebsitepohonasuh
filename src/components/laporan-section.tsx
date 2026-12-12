@@ -51,21 +51,18 @@ export default async function LaporanSection({ items }: { items: ApiLaporan[] })
             {d.home.laporanTitle}
           </h2>
           <div className="mx-auto mt-4 h-1 w-20 rounded-full bg-gradient-to-r from-emerald-300 to-emerald-600" />
-          <p className="mx-auto mt-4 max-w-2xl text-center text-sm leading-6 text-zinc-600">
-            {d.home.laporanSubtitle}
-          </p>
         </Reveal>
 
-        <div className="mt-10 grid gap-5 sm:grid-cols-3">
+        <div className="mt-10 grid gap-5 lg:grid-cols-3">
           {stats.map((s, i) => (
             <Reveal key={s.title} delay={i * 120}>
               <div className="flex h-full items-start gap-4 rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
                   <s.icon className="h-5 w-5" aria-hidden />
                 </span>
-                <div className="min-w-0">
+                <div className="@container min-w-0 flex-1">
                   <p className="text-sm font-semibold text-zinc-700">{s.title}</p>
-                  <p className="mt-0.5 whitespace-nowrap text-xl font-bold text-emerald-700">
+                  <p className="mt-0.5 break-words text-[clamp(1rem,11cqi,1.25rem)] font-bold tabular-nums text-emerald-700">
                     {s.value}
                   </p>
                   <p className="mt-0.5 text-xs text-zinc-500">{s.sub}</p>

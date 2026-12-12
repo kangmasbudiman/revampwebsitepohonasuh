@@ -101,8 +101,6 @@ export const dict: Dict = {
     step3Desc: "Complete the payment, get admin verification, and receive your digital adoption certificate.",
     laporanEyebrow: "Program Transparency",
     laporanTitle: "Activity Reports",
-    laporanSubtitle:
-      "Every field activity is verified by our admin before being published — your sponsorship is managed transparently.",
     laporanStatDanaTitle: "Funds Disbursed",
     laporanStatDanaSub: "Total funds disbursed",
     laporanStatCountTitle: "Verified Reports",

@@ -211,13 +211,17 @@ export default async function HomePage() {
             </Reveal>
           ))}
           {dana > 0 && (
-            <Reveal delay={400}>
-              <div className="flex h-full flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-600 px-3 py-5 text-center text-white shadow-md shadow-emerald-200">
+            // Mobile/tablet: kartu dana selebar 2 kolom agar nominal panjang
+            // tetap lega; desktop kembali 1 kolom di baris statistik.
+            <Reveal delay={400} className="col-span-2 lg:col-span-1">
+              <div className="@container flex h-full flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-600 px-3 py-5 text-center text-white shadow-md shadow-emerald-200">
                 <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20">
                   <Wallet className="h-6 w-6" />
                 </span>
-                <p className="whitespace-nowrap text-xl font-bold xl:text-2xl">
-                  <span className="mr-1 align-middle text-base font-semibold">Rp</span>
+                {/* Ukuran huruf mengikuti lebar kartu (cqi) supaya nominal
+                    puluhan/ratusan miliar tetap muat satu baris. */}
+                <p className="max-w-full whitespace-nowrap text-[clamp(1rem,9.5cqi,1.875rem)] font-bold tabular-nums leading-tight">
+                  <span className="mr-1 align-middle text-[0.6em] font-semibold">Rp</span>
                   <CountUp target={dana} format="id-ID" />
                 </p>
                 <p className="mt-1 text-xs text-emerald-50">{d.statFunds}</p>
@@ -225,7 +229,7 @@ export default async function HomePage() {
             </Reveal>
           )}
         </div>
-        <p className="pb-6 text-center text-sm">
+        <p className="px-4 pb-6 text-center text-sm">
           <Link
             href="/kalkulator-karbon"
             className="font-medium text-emerald-700 underline-offset-4 transition-colors hover:text-emerald-800 hover:underline"

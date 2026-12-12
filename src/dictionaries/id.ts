@@ -102,8 +102,6 @@ export const dict = {
     step3Desc: "Selesaikan pembayaran, verifikasi admin, dan terima sertifikat adopsi digital.",
     laporanEyebrow: "Transparansi Program",
     laporanTitle: "Laporan Kegiatan",
-    laporanSubtitle:
-      "Setiap kegiatan lapangan diverifikasi admin sebelum dipublikasikan — asuhan Anda terkelola secara transparan.",
     laporanStatDanaTitle: "Dana Disalurkan",
     laporanStatDanaSub: "Total penyaluran dana",
     laporanStatCountTitle: "Laporan Terverifikasi",
