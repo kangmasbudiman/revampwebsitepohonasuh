@@ -75,6 +75,10 @@ export default function PetaJarakPohon({
   const sayaRef = useRef<Marker | null>(null);
   const posisiRef = useRef<Posisi | null>(posisi);
   const sudahFitRef = useRef(false);
+  // true setelah event "load" pertama. Jangan pakai map.loaded(): nilainya
+  // false selama tile masih diunduh (internet lapangan lambat), sehingga
+  // menunggu "load" yang sudah lewat → zoom tak pernah menyesuaikan.
+  const siapRef = useRef(false);
 
   // Isi ulang layer garis & lingkaran akurasi dari posisi terbaru.
   const segarkanLayer = (map: MlMap) => {
@@ -132,6 +136,15 @@ export default function PetaJarakPohon({
     map.addControl(new NavigationControl({ visualizePitch: false }), "top-right");
     new Marker({ element: elPohon(), anchor: "bottom" }).setLngLat([pohon.lng, pohon.lat]).addTo(map);
 
+    map.once("load", () => {
+      siapRef.current = true;
+      // GPS sudah dapat posisi sebelum peta siap → tampilkan keduanya sekarang.
+      if (posisiRef.current && !sudahFitRef.current) {
+        sudahFitRef.current = true;
+        pasFokus(map, "keduanya", 0);
+      }
+    });
+
     // Dipanggil ulang tiap ganti basemap (setStyle menghapus source/layer).
     map.on("style.load", () => {
       if (!map.getSource("akurasi")) {
@@ -173,6 +186,8 @@ export default function PetaJarakPohon({
       map.remove();
       mapRef.current = null;
       sayaRef.current = null;
+      siapRef.current = false;
+      sudahFitRef.current = false;
     };
     // Peta dibuat sekali per pohon; basemap & posisi diurus effect lain.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -200,10 +215,12 @@ export default function PetaJarakPohon({
       }
       // Fix GPS pertama: tampilkan petugas & pohon sekaligus.
       if (!sudahFitRef.current) {
-        sudahFitRef.current = true;
-        if (map.loaded()) pasFokus(map, "keduanya", 0);
-        else map.once("load", () => pasFokus(map, "keduanya", 0));
-      } else {
+        // Belum siap → handler "load" di atas yang menyesuaikan.
+        if (siapRef.current) {
+          sudahFitRef.current = true;
+          pasFokus(map, "keduanya");
+        }
+      } else if (siapRef.current) {
         // Petugas berjalan keluar layar → sesuaikan ulang agar petugas &
         // pohon tetap terlihat (tidak mengganggu bila keduanya masih tampak).
         const b = map.getBounds();
