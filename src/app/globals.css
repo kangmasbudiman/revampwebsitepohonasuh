@@ -285,3 +285,31 @@ button:not(:disabled) {
 @media (prefers-reduced-motion: reduce) {
   .pa-fade-in { animation: none; }
 }
+
+/* Titik posisi GPS petugas di peta Lokasi Pohon (Order Tagging). */
+.pa-gps-dot {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #2563eb;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+.pa-gps-dot::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  background: rgba(37, 99, 235, 0.45);
+  animation: pa-gps-pulse 1.8s ease-out infinite;
+  z-index: -1;
+}
+@keyframes pa-gps-pulse {
+  from { transform: scale(1); opacity: 0.9; }
+  to { transform: scale(3); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pa-gps-dot::after { animation: none; }
+}

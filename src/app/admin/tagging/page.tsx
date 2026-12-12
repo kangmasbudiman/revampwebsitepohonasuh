@@ -1,4 +1,5 @@
 import Image from "next/image";
+import LokasiPohonButton from "@/components/admin/lokasi-pohon-button";
 import Link from "next/link";
 import { CheckCircle2, Printer, X } from "lucide-react";
 import { requireAdmin } from "@/lib/guard";
@@ -223,10 +224,6 @@ export default async function TaggingPage({
           };
           const jmlFoto = fotosByOrder[order.id]?.length ?? 0;
           const tagged = jmlFoto > 0 || order.proses === 3;
-          const osm =
-            order.lat && order.lng
-              ? `https://www.openstreetmap.org/?mlat=${order.lat}&mlon=${order.lng}#map=17/${order.lat}/${order.lng}`
-              : null;
           return (
             <div
               key={order.id}
@@ -275,16 +272,14 @@ export default async function TaggingPage({
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-zinc-600 dark:text-zinc-300">
                 <span className="font-semibold text-emerald-800">{rupiah(order.price)}</span>
                 {order.tglAdopt && <span>Adopsi: {order.tglAdopt}</span>}
-                {osm && (
-                  <a
-                    href={osm}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-emerald-700 hover:underline"
-                  >
-                    Lihat lokasi pohon di peta ↗
-                  </a>
-                )}
+                {order.lat && order.lng ? (
+                  <LokasiPohonButton
+                    lat={order.lat}
+                    lng={order.lng}
+                    kode={order.idpohon}
+                    nama={order.localName}
+                  />
+                ) : null}
                 {tagged ? (
                   <span
                     data-testid="chip-sudah-tagging"
