@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { X } from "lucide-react";
 import { apiGet, apiPost, mapDesa, mapTrees, type ApiDesa, type ApiTree } from "@/lib/api";
-import { labelLokasi, rupiah } from "@/lib/format";
+import { kunciDesa, labelLokasi, petaLokasi, rupiah } from "@/lib/format";
 import { getDict, getLocale } from "@/lib/i18n";
 import TreeCard from "@/components/tree-card";
 import TreeViewToggle from "@/components/tree-view-toggle";
@@ -135,7 +135,13 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
     const s = sp.toString();
     return s ? `/pohon?${s}` : "/pohon";
   };
-  const labelByNama = new Map(desaList.map((d) => [d.name, d.label]));
+  // Nilai desa pohon tidak seragam ("longlake" / "Long Pada") — cocokkan ke
+  // lokasinya lewat kunci ternormalisasi agar nama tampil terbaca.
+  const lokasiByKunci = petaLokasi(desaList);
+  const lokasiPohon = (desa: string) => {
+    const d = lokasiByKunci.get(kunciDesa(desa));
+    return d ? { name: d.name, label: d.label } : { name: desa, label: null };
+  };
 
   // Pohon unggulan (pilihan admin, highlight=1 via setPohonterbaik) selalu
   // tampil paling awal; sisanya diacak pada tampilan Semua lokasi agar desa
@@ -170,7 +176,7 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
   const locale = await getLocale();
   const treesWithLocation = ordered.map((tree) => ({
     ...tree,
-    location: { name: tree.desa, label: labelByNama.get(tree.desa) ?? null },
+    location: lokasiPohon(tree.desa),
   }));
   const mobileLabels = {
     filterTitle: d.filterTitle,
@@ -360,7 +366,7 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
             {view === "list" ? (
               <TreeListView trees={pageTrees.map((tree) => ({
                 ...tree,
-                location: { name: tree.desa, label: labelByNama.get(tree.desa) ?? null },
+                location: lokasiPohon(tree.desa),
               }))} startNo={(page - 1) * PER_PAGE + 1} />
             ) : (
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -369,7 +375,7 @@ export default async function TreeListPage(props: PageProps<"/pohon">) {
                     key={`${tree.code}-${i}`}
                     tree={{
                       ...tree,
-                      location: { name: tree.desa, label: labelByNama.get(tree.desa) ?? null },
+                      location: lokasiPohon(tree.desa),
                     }}
                   />
                 ))}

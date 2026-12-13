@@ -1,4 +1,5 @@
 import { apiGet, mapDesa, type ApiDesa } from "@/lib/api";
+import { kunciDesa, labelLokasi, namaDesa, petaLokasi } from "@/lib/format";
 
 // Filter `desa` API pohonmapall mencocokkan kolom data_pohon.desa secara
 // persis, padahal sebagian lokasi menyimpan pohonnya dengan nama desa
@@ -25,4 +26,19 @@ export async function desaUntukApi(desa: string, desaList?: ApiDesa[]): Promise<
   } catch {
     return desa;
   }
+}
+
+// Fungsi nilai desa apa pun ("airtenam", "Long Pada") → nama tampilan
+// lokasi ("Air Tenam"). Bila getdesa gagal, Title Case biasa.
+export async function ambilLabelLokasi(): Promise<(desa: string) => string> {
+  let peta = new Map<string, ApiDesa>();
+  try {
+    peta = petaLokasi((await apiGet<Record<string, unknown>[]>("getdesa")).map(mapDesa));
+  } catch {
+    // fallback di bawah
+  }
+  return (desa: string) => {
+    const d = peta.get(kunciDesa(desa));
+    return d ? labelLokasi(d) : namaDesa(desa);
+  };
 }

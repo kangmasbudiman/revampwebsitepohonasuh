@@ -23,7 +23,7 @@ import {
   type ApiTree,
 } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
-import { namaDesa } from "@/lib/format";
+import { kunciDesa, labelLokasi, petaLokasi } from "@/lib/format";
 import { getDict } from "@/lib/i18n";
 import TreeCard from "@/components/tree-card";
 import PostCard from "@/components/post-card";
@@ -118,7 +118,11 @@ export default async function HomePage() {
   const dana = stat?.donasi ?? 0;
   const featured = unggulan.length > 0 ? unggulan : trees.slice(0, 6);
   // label tampilan desa (mis. "Rantau Kermas") untuk kartu section koleksi
-  const labelByNama = new Map(locations.map((x) => [x.name, namaDesa(x.name)]));
+  // Kunci desa ternormalisasi → nama tampilan lokasi (nilai desa di data
+  // pohon/adopsi tidak seragam: "longlake" / "Long Pada").
+  const labelByKunci = new Map(
+    [...petaLokasi(locations).entries()].map(([k, x]) => [k, labelLokasi(x)]),
+  );
 
   const tagline = s["site.tagline"] ?? "Adopt Trees, Save The World";
   const description = s["site.description"] ?? dict.metadata.defaultDesc;
@@ -191,7 +195,7 @@ export default async function HomePage() {
 
       {/* Slider pengadopsi terkini */}
       {adopsiTerkini.length > 0 && (
-        <RecentAdopters items={adopsiTerkini} labelDesa={Object.fromEntries(labelByNama)} />
+        <RecentAdopters items={adopsiTerkini} labelDesa={Object.fromEntries(labelByKunci)} />
       )}
 
       {/* Stats */}
@@ -291,7 +295,7 @@ export default async function HomePage() {
             {featured.map((tree, i) => (
               <Reveal key={`${tree.code}-${i}`} delay={(i % 3) * 120}>
                 <TreeCard
-                  tree={{ ...tree, location: { name: tree.desa, label: labelByNama.get(tree.desa) ?? null } }}
+                  tree={{ ...tree, location: { name: tree.desa, label: labelByKunci.get(kunciDesa(tree.desa)) ?? null } }}
                 />
               </Reveal>
             ))}

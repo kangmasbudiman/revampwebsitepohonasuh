@@ -6,7 +6,7 @@ import {
   type ApiSertifikatPublik,
   type ApiTemplateShare,
 } from "@/lib/api";
-import { labelLokasi, namaDesa, sebutanDesa } from "@/lib/format";
+import { kunciDesa, labelLokasi, namaDesa, petaLokasi, sebutanDesa } from "@/lib/format";
 import { getDict } from "@/lib/i18n";
 import { getSession } from "@/lib/auth";
 import ShareDesign from "@/components/bagikan/share-design";
@@ -66,7 +66,7 @@ export default async function BagikanPage(props: PageProps<"/bagikan/[...code]">
   let desaLabel = namaDesa(s.desa ?? "");
   try {
     const rows = await apiGet<Record<string, unknown>[]>("getdesa");
-    const d = rows.map(mapDesa).find((x) => x.name === s!.desa);
+    const d = petaLokasi(rows.map(mapDesa)).get(kunciDesa(s.desa));
     if (d) desaLabel = labelLokasi(d);
   } catch {
     // label opsional — pakai fallback

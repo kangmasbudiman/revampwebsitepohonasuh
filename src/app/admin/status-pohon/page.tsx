@@ -1,6 +1,6 @@
 import { requireAdminLevel } from "@/lib/guard";
 import { apiGet, mapDesa, mapTrees, type ApiDesa } from "@/lib/api";
-import { namaDesa } from "@/lib/format";
+import { labelLokasi } from "@/lib/format";
 import { desaUntukApi } from "@/lib/desa-filter";
 import StatusPohonTable, { type BarisStatusPohon } from "@/components/admin/status-pohon-table";
 import StatusPohonChart from "@/components/admin/status-pohon-chart";
@@ -81,7 +81,7 @@ export default async function StatusPohonPage(props: PageProps<"/admin/status-po
   const [semua, diadopsi, tersedia, dipesan] = resHitung.map(totalDari);
 
   const lokasiOpsi = desaList
-    .map((d) => ({ value: d.name, label: tampilLokasi(d), provinsi: d.provinsi?.trim() || "Lainnya" }))
+    .map((d) => ({ value: d.name, label: labelLokasi(d), provinsi: d.provinsi?.trim() || "Lainnya" }))
     .sort((a, b) => a.provinsi.localeCompare(b.provinsi) || a.label.localeCompare(b.label));
   const lokasiAktif = lokasiOpsi.find((l) => l.value === desa)?.label ?? "";
 
@@ -95,7 +95,7 @@ export default async function StatusPohonPage(props: PageProps<"/admin/status-po
 
       <StatusPohonChart
         data={desaList.map((d) => ({
-          lokasi: tampilLokasi(d),
+          lokasi: labelLokasi(d),
           provinsi: d.provinsi?.trim() || "Lainnya",
           diadopsi: d.adopted,
           tersedia: d.available,
@@ -131,12 +131,4 @@ export default async function StatusPohonPage(props: PageProps<"/admin/status-po
 function tanggalValid(v: unknown): string | null {
   const s = String(v ?? "").trim();
   return /^\d{4}-\d{2}-\d{2}/.test(s) && !s.startsWith("0000") ? s.slice(0, 10) : null;
-}
-
-// Nama tampilan lokasi. Kolom `label` tabel desa kadang berisi slug
-// ("longlake") dan kadang nama tampilan ("Long Nyau") — pilih yang terbaca.
-function tampilLokasi(d: ApiDesa): string {
-  const label = (d.label ?? "").trim();
-  if (label && (label.includes(" ") || label !== label.toLowerCase())) return label;
-  return namaDesa(d.name) || label;
 }

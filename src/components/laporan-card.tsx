@@ -37,14 +37,17 @@ export default function LaporanCard({
   laporan,
   locale,
   verifiedLabel,
+  desaLabel,
 }: {
   laporan: ApiLaporan;
   locale: "id" | "en";
   verifiedLabel: string;
+  /** Nama tampilan lokasi (mis. "Air Tenam"); default Title Case nilai desa. */
+  desaLabel?: string;
 }) {
   const foto = laporan.foto[0]?.url;
   const meta = [
-    laporan.desa.trim() ? namaDesa(laporan.desa) : "",
+    laporan.desa.trim() ? desaLabel || namaDesa(laporan.desa) : "",
     periodeLaporan(laporan.tanggal, laporan.tanggalSelesai, locale),
   ].filter(Boolean);
 

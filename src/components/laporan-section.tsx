@@ -5,12 +5,13 @@ import { rupiah } from "@/lib/format";
 import { getDict, getLocale } from "@/lib/i18n";
 import LaporanCard from "@/components/laporan-card";
 import Reveal from "@/components/reveal";
+import { ambilLabelLokasi } from "@/lib/desa-filter";
 
 // Section publik "Laporan Kegiatan" di beranda: hanya laporan yang sudah
 // disetujui admin; statistik dihitung dari daftar laporan tersebut.
 export default async function LaporanSection({ items }: { items: ApiLaporan[] }) {
   if (items.length === 0) return null;
-  const [d, locale] = await Promise.all([getDict(), getLocale()]);
+  const [d, locale, labelDesa] = await Promise.all([getDict(), getLocale(), ambilLabelLokasi()]);
 
   const totalDana = items.reduce((sum, l) => sum + (l.dana ?? 0), 0);
   const jumlahDesa = new Set(
@@ -93,6 +94,7 @@ export default async function LaporanSection({ items }: { items: ApiLaporan[] })
                 laporan={l}
                 locale={locale}
                 verifiedLabel={d.home.laporanVerified}
+                desaLabel={labelDesa(l.desa)}
               />
             </Reveal>
           ))}

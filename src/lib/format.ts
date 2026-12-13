@@ -15,11 +15,30 @@ export function kunciDesa(v: string | null | undefined): string {
   return String(v ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-// Nama tampilan lokasi di situs publik: "Label Tampilan" yang diisi admin
-// bila ada, selain itu nama desa Title Case.
+// Nama tampilan lokasi di situs publik. Isi kolom tabel desa tidak seragam:
+// data lama menyimpan nama tampilan di `nama` & slug di `label` ("Long
+// Lake" / "longlake"), data baru sebaliknya ("longnyau" / "Long Nyau").
+// Pilih yang terbaca (ada spasi / huruf kapital); bila keduanya slug,
+// Title Case.
+const terbaca = (s: string) => s.includes(" ") || s !== s.toLowerCase();
 export function labelLokasi(d: { label?: string | null; name: string }): string {
-  const s = (d.label ?? "").trim().replace(/\s+/g, " ");
-  return s || namaDesa(d.name);
+  const label = (d.label ?? "").trim().replace(/\s+/g, " ");
+  const nama = (d.name ?? "").trim().replace(/\s+/g, " ");
+  if (label && terbaca(label)) return label;
+  if (nama && terbaca(nama)) return nama;
+  return namaDesa(label || nama);
+}
+
+// Kunci desa (nama & label) → lokasi, supaya nilai desa pada data pohon/
+// adopsi dalam bentuk apa pun ("longlake", "Long Lake") ketemu lokasinya.
+export function petaLokasi<T extends { name: string; label?: string | null }>(
+  desas: T[],
+): Map<string, T> {
+  const m = new Map<string, T>();
+  for (const d of desas) {
+    for (const k of [kunciDesa(d.name), kunciDesa(d.label)]) if (k && !m.has(k)) m.set(k, d);
+  }
+  return m;
 }
 
 // Sebutan unit pemerintahan terkecil: Nagari di Sumatera Barat, Desa di

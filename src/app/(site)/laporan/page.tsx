@@ -6,13 +6,14 @@ import {
 } from "@/lib/api";
 import { getDict, getLocale } from "@/lib/i18n";
 import LaporanCard from "@/components/laporan-card";
+import { ambilLabelLokasi } from "@/lib/desa-filter";
 
 export async function generateMetadata() {
   return { title: (await getDict()).pages.laporan.title };
 }
 
 export default async function LaporanPage() {
-  const [d, locale] = await Promise.all([getDict(), getLocale()]);
+  const [d, locale, labelDesa] = await Promise.all([getDict(), getLocale(), ambilLabelLokasi()]);
 
   let items: ApiLaporan[] = [];
   let error = false;
@@ -49,6 +50,7 @@ export default async function LaporanPage() {
               laporan={l}
               locale={locale}
               verifiedLabel={d.pages.laporan.verified}
+              desaLabel={labelDesa(l.desa)}
             />
           ))}
         </div>
