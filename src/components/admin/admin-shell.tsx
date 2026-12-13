@@ -21,6 +21,7 @@ import AdminNav, { AdminNavMobile, AdminSidebarFooter } from "@/components/admin
 import ThemeToggle from "@/components/admin/theme-toggle";
 import GlobalSearch from "@/components/admin/global-search";
 import NotificationBell from "@/components/admin/notification-bell";
+import IdleLogout from "@/components/idle-logout";
 
 function Brand({ mitra = false }: { mitra?: boolean }) {
   return (
@@ -148,6 +149,7 @@ export default function AdminShell({
 
   return (
     <div className="pa-page flex min-h-dvh font-sans text-zinc-900 transition-colors">
+      <IdleLogout />
       {sidebarOpen && (
         <aside className="hidden w-64 shrink-0 md:flex md:flex-col print:hidden">
           <div className="relative sticky top-0 flex h-dvh flex-col overflow-hidden border-r border-emerald-950/60 bg-gradient-to-b from-emerald-900 via-emerald-950 to-[#06231a]">

@@ -4,6 +4,10 @@ import { SignJWT, jwtVerify } from "jose";
 const SESSION_COOKIE = "pa_session";
 const ACTIVITY_COOKIE = "pa_activity";
 const IDLE_MS = 60 * 60 * 1000;
+// Umur cookie aktivitas HARUS lebih panjang dari IDLE_MS (ikut umur sesi
+// 7 hari). Dulu 1 jam: setelah 1 jam diam cookie sudah dihapus browser,
+// terbaca "belum ada aktivitas" → sesi lolos & tidak pernah logout.
+const ACTIVITY_MAX_AGE = 60 * 60 * 24 * 7;
 const secret = new TextEncoder().encode(process.env.AUTH_SECRET);
 
 async function bacaAktivitas(token?: string): Promise<number | null> {
@@ -49,7 +53,7 @@ export async function proxy(request: NextRequest) {
   const tanda = await new SignJWT({ t: sekarang })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("1h")
+    .setExpirationTime("7d")
     .sign(secret);
 
   respons.cookies.set(ACTIVITY_COOKIE, tanda, {
@@ -57,7 +61,7 @@ export async function proxy(request: NextRequest) {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60,
+    maxAge: ACTIVITY_MAX_AGE,
   });
   return respons;
 }
