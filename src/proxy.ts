@@ -42,12 +42,17 @@ export async function proxy(request: NextRequest) {
   const sekarang = Date.now();
   const terakhir = await bacaAktivitas(request.cookies.get(ACTIVITY_COOKIE)?.value);
   if (terakhir !== null && sekarang - terakhir > IDLE_MS) {
-    respons.cookies.delete(SESSION_COOKIE);
-    respons.cookies.delete(ACTIVITY_COOKIE);
+    // Hapus cookie pada respons yang BENAR-BENAR dikirim. Dulu dihapus di
+    // `respons` lalu yang dikembalikan redirect baru → cookie sesi tetap
+    // ada → /masuk diarahkan ke /masuk lagi (ERR_TOO_MANY_REDIRECTS).
+    // Request berikutnya (ke /masuk) sudah tanpa cookie sesi → tidak loop.
     const url = request.nextUrl.clone();
     url.pathname = "/masuk";
     url.search = "?session=expired";
-    return NextResponse.redirect(url);
+    const keluar = NextResponse.redirect(url);
+    keluar.cookies.delete(SESSION_COOKIE);
+    keluar.cookies.delete(ACTIVITY_COOKIE);
+    return keluar;
   }
 
   const tanda = await new SignJWT({ t: sekarang })
