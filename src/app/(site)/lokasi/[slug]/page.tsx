@@ -12,7 +12,7 @@ import {
   type ApiPetaPohon,
   type ApiTree,
 } from "@/lib/api";
-import { labelLokasi, rupiah } from "@/lib/format";
+import { kunciDesa, labelLokasi, rupiah } from "@/lib/format";
 import { getDict } from "@/lib/i18n";
 import TreeCard from "@/components/tree-card";
 import DesaMapLoader from "@/components/desa-map-loader";
@@ -26,7 +26,22 @@ export default async function LocationDetailPage(props: PageProps<"/lokasi/[slug
   try {
     const rows = await apiGet<Record<string, unknown>[]>("getdesa");
     // lokasi nonaktif (disembunyikan admin) dianggap tidak ada
-    desa = rows.map(mapDesa).find((d) => d.slug === slug && d.aktif);
+    // Param bisa masih ter-encode ("Long%20Nyau") dan slug lokasi baru bisa
+    // berspasi — cocokkan lewat kunci ternormalisasi (slug / nama / label).
+    let mentah = slug;
+    try {
+      mentah = decodeURIComponent(slug);
+    } catch {
+      // biarkan apa adanya
+    }
+    const kunci = kunciDesa(mentah);
+    desa = rows
+      .map(mapDesa)
+      .find(
+        (d) =>
+          d.aktif &&
+          (d.slug === mentah || [d.slug, d.name, d.label].some((v) => kunci && kunciDesa(v) === kunci)),
+      );
     if (desa) {
       trees = mapTrees(await apiPost<Record<string, unknown>[]>("pohonbydesa", { desa: desa.name }));
     }
