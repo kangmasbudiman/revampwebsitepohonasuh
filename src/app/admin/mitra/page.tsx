@@ -3,6 +3,8 @@ import SuccessPopup from "@/components/admin/success-popup";
 import { apiGet, mapMitra, type ApiMitra } from "@/lib/api";
 import { tambahMitra, editMitra, hapusMitra, uploadTaggingMitra, setMemberMitra, buatAkunMitra } from "@/lib/actions/mitra";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
+import BypassOtpControl, { type InfoBypass } from "@/components/admin/bypass-otp-control";
+import { daftarBypassOtp, fmtWaktuBypass } from "@/lib/otp-bypass";
 
 export const metadata = { title: "Mitra Adopsi" };
 
@@ -18,6 +20,11 @@ export default async function AdminMitraPage(props: PageProps<"/admin/mitra">) {
     fetchError = true;
   }
 
+  const bypass: Record<number, InfoBypass> = {};
+  for (const b of await daftarBypassOtp()) {
+    bypass[b.userId] = { sampai: b.sampai === null ? null : fmtWaktuBypass(b.sampai), oleh: b.olehNama };
+  }
+
   return (
     <main className="w-full px-6 py-8 lg:px-10">
       <h1 className="text-2xl font-bold pa-hgrad">Mitra Adopsi</h1>
@@ -30,6 +37,7 @@ export default async function AdminMitraPage(props: PageProps<"/admin/mitra">) {
       {sp?.created && <SuccessPopup paramKey="created" title="Ditambahkan">Mitra ditambahkan.</SuccessPopup>}
       {sp?.saved && <SuccessPopup paramKey="saved" title="Tersimpan">Perubahan mitra tersimpan.</SuccessPopup>}
       {sp?.deleted && <SuccessPopup paramKey="deleted" title="Terhapus">Mitra dihapus.</SuccessPopup>}
+      {sp?.updated && <SuccessPopup paramKey="updated" title="Tersimpan">{String(sp.updated)}</SuccessPopup>}
       {sp?.error && <SuccessPopup paramKey="error" tone="err" title="Gagal" buttonLabel="Tutup">{String(sp.error)}</SuccessPopup>}
       {sp?.akun === "1" && <SuccessPopup paramKey="akun" title="Akun Mitra Dibuat">Email: {String(sp.email)} — Password: {String(sp.pass)}. Bagikan ke mitra.</SuccessPopup>}
 
@@ -79,11 +87,20 @@ export default async function AdminMitraPage(props: PageProps<"/admin/mitra">) {
                     {m.email && <span className="block">{m.email}</span>}
                     {m.hp && <span className="block">{m.hp}</span>}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="min-w-[14rem] px-4 py-3">
                     {m.akun ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300" title={m.akun.emaile}>
-                        ✓ {m.akun.name}
-                      </span>
+                      <div>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300" title={m.akun.emaile}>
+                          ✓ {m.akun.name}
+                        </span>
+                        <p className="mt-1 mb-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">{m.akun.emaile}</p>
+                        <BypassOtpControl
+                          idmember={m.akun.id}
+                          nama={m.akun.name}
+                          bypass={bypass[m.akun.id]}
+                          kembali="/admin/mitra"
+                        />
+                      </div>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-500 dark:bg-night-700 dark:text-zinc-400">
                         ✗ Belum ada

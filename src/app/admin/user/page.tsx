@@ -5,17 +5,10 @@ import { requireAdminLevel } from "@/lib/guard";
 import { apiGet, mapMembers, mapMitra, type ApiMember } from "@/lib/api";
 import { daftarBypassOtp } from "@/lib/otp-bypass";
 import { kirimPesan, tambahMember } from "@/lib/actions/member";
-import UserTable, { type InfoBypass } from "@/components/admin/user-table";
+import UserTable from "@/components/admin/user-table";
+import type { InfoBypass } from "@/components/admin/bypass-otp-control";
+import { fmtWaktuBypass } from "@/lib/otp-bypass";
 
-const fmtWaktu = (ms: number) =>
-  new Date(ms).toLocaleString("id-ID", {
-    timeZone: "Asia/Jakarta",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 
 export const metadata = { title: "Kelola User" };
 
@@ -34,18 +27,18 @@ export default async function KelolaUserPage({
   }
 
   // Akun yang wajib OTP saat login: admin, petugas, dan akun mitra.
-  let mitraIds: number[] = [];
+  const mitraNama: Record<number, string> = {};
   try {
-    mitraIds = (await apiGet<Record<string, unknown>[]>("mitralist"))
-      .map(mapMitra)
-      .flatMap((m) => (m.akun ? [m.akun.id] : []));
+    for (const m of (await apiGet<Record<string, unknown>[]>("mitralist")).map(mapMitra)) {
+      if (m.akun) mitraNama[m.akun.id] = m.nama;
+    }
   } catch {
-    mitraIds = [];
+    // tanpa data mitra, akun mitra tampil sebagai pengadopsi biasa
   }
   const bypass: Record<number, InfoBypass> = {};
   for (const b of await daftarBypassOtp()) {
     bypass[b.userId] = {
-      sampai: b.sampai === null ? null : fmtWaktu(b.sampai),
+      sampai: b.sampai === null ? null : fmtWaktuBypass(b.sampai),
       oleh: b.olehNama,
     };
   }
@@ -221,7 +214,7 @@ export default async function KelolaUserPage({
         <UserTable
           members={members}
           ownId={session.userId}
-          mitraIds={mitraIds}
+          mitraNama={mitraNama}
           bypass={bypass}
           initialQuery={(Array.isArray(sp?.q) ? sp.q[0] : sp?.q) ?? ""}
         />

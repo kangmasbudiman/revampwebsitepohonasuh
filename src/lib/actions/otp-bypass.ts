@@ -7,13 +7,17 @@ import { aktifkanBypassOtp, matikanBypassOtp } from "@/lib/otp-bypass";
 
 const DURASI_HARI = new Set(["1", "7", "30", "0"]);
 
-function kembali(param: "updated" | "error", pesan: string): never {
-  redirect(`/admin/user?${param}=${encodeURIComponent(pesan)}`);
-}
+const HALAMAN_KEMBALI = new Set(["/admin/user", "/admin/mitra"]);
 
 // Nyalakan / matikan bypass OTP login untuk satu akun admin, petugas, atau mitra.
 export async function aturBypassOtp(formData: FormData): Promise<void> {
   const session = await requireAdminLevel();
+
+  // Kembali ke halaman asal (Kelola User / Mitra Adopsi) — hanya dari daftar tetap.
+  const asal = String(formData.get("kembali") ?? "");
+  const halaman = HALAMAN_KEMBALI.has(asal) ? asal : "/admin/user";
+  const kembali: (param: "updated" | "error", pesan: string) => never = (param, pesan) =>
+    redirect(`${halaman}?${param}=${encodeURIComponent(pesan)}`);
 
   const userId = Number(formData.get("idmember"));
   const mode = String(formData.get("mode") ?? "");

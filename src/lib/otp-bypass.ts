@@ -57,3 +57,14 @@ export async function matikanBypassOtp(userId: number) {
   const now = Date.now();
   await tulisSemua((await bacaSemua()).filter((b) => b.userId !== userId && masihBerlaku(b, now)));
 }
+
+/** Waktu kedaluwarsa bypass untuk ditampilkan (WIB). */
+export const fmtWaktuBypass = (ms: number) =>
+  new Date(ms).toLocaleString("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });

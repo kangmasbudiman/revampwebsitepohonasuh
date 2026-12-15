@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Search, ChevronLeft, ChevronRight, ShieldOff } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight } from "lucide-react";
 import type { ApiMember } from "@/lib/api";
 import { updateStatusMember, ubahPeranMember, hapusMember } from "@/lib/actions/member";
-import { aturBypassOtp } from "@/lib/actions/otp-bypass";
+import BypassOtpControl, { type InfoBypass } from "@/components/admin/bypass-otp-control";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 import RowsPerPage from "@/components/admin/rows-per-page";
 
@@ -16,8 +16,7 @@ const PERAN_BADGE: Record<number, { label: string; className: string }> = {
   2: { label: "Petugas", className: "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300" },
 };
 
-/** Bypass OTP yang berlaku; sampai = teks waktu kedaluwarsa (null = tanpa batas). */
-export type InfoBypass = { sampai: string | null; oleh: string };
+export type { InfoBypass };
 
 type Filter = "semua" | "0" | "1" | "2" | "aktif" | "nonaktif" | "bypass";
 
@@ -35,16 +34,16 @@ export default function UserTable({
   members,
   ownId,
   initialQuery = "",
-  mitraIds = [],
+  mitraNama = {},
   bypass = {},
 }: {
   members: ApiMember[];
   ownId: number;
   initialQuery?: string;
-  mitraIds?: number[];
+  /** id akun → nama mitra, untuk akun login mitra. */
+  mitraNama?: Record<number, string>;
   bypass?: Record<number, InfoBypass>;
 }) {
-  const mitraSet = useMemo(() => new Set(mitraIds), [mitraIds]);
   const [q, setQ] = useState(initialQuery);
   const [filter, setFilter] = useState<Filter>("semua");
   const [page, setPage] = useState(1);
@@ -53,7 +52,13 @@ export default function UserTable({
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return members.filter((m) => {
-      if (needle && !m.name.toLowerCase().includes(needle) && !m.emaile.toLowerCase().includes(needle) && !m.hp.includes(needle)) {
+      if (
+        needle &&
+        !m.name.toLowerCase().includes(needle) &&
+        !m.emaile.toLowerCase().includes(needle) &&
+        !m.hp.includes(needle) &&
+        !(mitraNama[m.id] ?? "").toLowerCase().includes(needle)
+      ) {
         return false;
       }
       if (filter === "aktif") return m.aktif;
@@ -62,7 +67,7 @@ export default function UserTable({
       if (filter !== "semua") return String(m.admin) === filter;
       return true;
     });
-  }, [members, q, filter, bypass]);
+  }, [members, q, filter, bypass, mitraNama]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   const current = Math.min(page, totalPages);
@@ -79,7 +84,7 @@ export default function UserTable({
               setQ(e.target.value);
               setPage(1);
             }}
-            placeholder="Cari nama / email / HP…"
+            placeholder="Cari nama / email / HP / mitra…"
             className="w-64 rounded-xl border border-zinc-200 bg-white py-2 pr-3 pl-9 text-sm text-zinc-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:border-night-700 dark:bg-night-950 dark:text-zinc-100 dark:focus:border-emerald-400 dark:focus:ring-emerald-900/40"
           />
         </div>
@@ -123,8 +128,8 @@ export default function UserTable({
             {rows.map((m) => {
               const peran = PERAN_BADGE[m.admin] ?? PERAN_BADGE[0];
               const sendiri = m.id === ownId;
-              const mitra = mitraSet.has(m.id);
-              const wajibOtp = m.admin >= 1 || mitra;
+              const mitra = mitraNama[m.id];
+              const wajibOtp = m.admin >= 1 || !!mitra;
               const bp = bypass[m.id];
               return (
                 <tr key={m.id} className="hover:bg-emerald-50/50 dark:hover:bg-night-800/40">
@@ -132,6 +137,9 @@ export default function UserTable({
                     <p className="font-medium text-zinc-800 dark:text-zinc-100">{m.name}</p>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">{m.emaile || "—"}</p>
                     {m.hp && <p className="text-xs text-zinc-400 dark:text-zinc-500">{m.hp}</p>}
+                    {mitra && (
+                      <p className="text-xs font-medium text-violet-700 dark:text-violet-300">Akun mitra: {mitra}</p>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${peran.className}`}>
@@ -160,55 +168,8 @@ export default function UserTable({
                       <span className="text-xs text-zinc-400 dark:text-zinc-500" title="Akun pengadopsi tidak memakai OTP">
                         —
                       </span>
-                    ) : bp ? (
-                      <div>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-800 dark:bg-orange-950/60 dark:text-orange-300">
-                          <ShieldOff className="h-3.5 w-3.5" aria-hidden />
-                          Bypass aktif
-                        </span>
-                        <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                          {bp.sampai ? `s/d ${bp.sampai}` : "Tanpa batas waktu"}
-                        </p>
-                        {bp.oleh && (
-                          <p className="text-[11px] text-zinc-400 dark:text-zinc-500">oleh {bp.oleh}</p>
-                        )}
-                        <form action={aturBypassOtp} className="mt-1.5">
-                          <input type="hidden" name="idmember" value={m.id} />
-                          <input type="hidden" name="nama" value={m.name} />
-                          <input type="hidden" name="mode" value="mati" />
-                          <ConfirmSubmit
-                            message={`Matikan bypass OTP untuk ${m.name}? Login berikutnya kembali wajib kode OTP.`}
-                            className="rounded-lg border border-emerald-200 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:border-night-700 dark:text-emerald-300 dark:hover:bg-night-800"
-                          >
-                            Matikan bypass
-                          </ConfirmSubmit>
-                        </form>
-                      </div>
                     ) : (
-                      <form action={aturBypassOtp} className="flex flex-wrap items-center gap-1.5">
-                        <span className="mr-1 text-xs text-zinc-500 dark:text-zinc-400">Wajib OTP</span>
-                        <input type="hidden" name="idmember" value={m.id} />
-                        <input type="hidden" name="mode" value="aktif" />
-                        <select
-                          name="durasi"
-                          defaultValue="1"
-                          aria-label={`Masa berlaku bypass OTP ${m.name}`}
-                          data-testid={`bypass-durasi-${m.id}`}
-                          className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-700 outline-none focus:border-emerald-500 dark:border-night-700 dark:bg-night-950 dark:text-zinc-200"
-                        >
-                          <option value="1">1 hari</option>
-                          <option value="7">7 hari</option>
-                          <option value="30">30 hari</option>
-                          <option value="0">Tanpa batas</option>
-                        </select>
-                        <ConfirmSubmit
-                          message={`Aktifkan bypass OTP untuk ${m.name}? Akun ini bisa login hanya dengan email & kata sandi, tanpa kode OTP, selama masa yang dipilih.`}
-                          confirmLabel="Ya, Bypass"
-                          className="rounded-lg border border-orange-200 px-2.5 py-1 text-xs font-semibold text-orange-700 transition-colors hover:bg-orange-50 dark:border-orange-900/60 dark:text-orange-300 dark:hover:bg-orange-950/40"
-                        >
-                          Bypass
-                        </ConfirmSubmit>
-                      </form>
+                      <BypassOtpControl idmember={m.id} nama={m.name} bypass={bp} kembali="/admin/user" />
                     )}
                   </td>
                   <td className="px-4 py-3 text-right">
