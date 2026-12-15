@@ -1,22 +1,10 @@
 import { requireAdminLevel } from "@/lib/guard";
-import { apiGet, mapDesa, mapTrees, type ApiDesa } from "@/lib/api";
 import { labelLokasi } from "@/lib/format";
-import { desaUntukApi } from "@/lib/desa-filter";
-import StatusPohonTable, { type BarisStatusPohon } from "@/components/admin/status-pohon-table";
-import StatusPohonChart from "@/components/admin/status-pohon-chart";
+import { TAB_STATUS, ambilStatusPohon, saringPohon, type PohonStatus } from "@/lib/status-pohon";
+import StatusPohonTable from "@/components/admin/status-pohon-table";
+import StatusPohonChart, { type TitikStatusLokasi } from "@/components/admin/status-pohon-chart";
 
 export const metadata = { title: "Admin — Status Pohon" };
-
-// Tab status → nilai filter `status` API pohonmapall (status efektif sama
-// dengan Kelola Pohon: pohon beku / dipesan admin tidak ikut tiga tab ini).
-const STATUS_API: Record<string, string> = {
-  diadopsi: "ADOPTED",
-  tersedia: "AVAILABLE",
-  dipesan: "RESERVED",
-};
-
-const totalDari = (r: PromiseSettledResult<{ total?: number }>) =>
-  r.status === "fulfilled" ? Number(r.value.total) || 0 : null;
 
 export default async function StatusPohonPage(props: PageProps<"/admin/status-pohon">) {
   await requireAdminLevel();
@@ -26,109 +14,107 @@ export default async function StatusPohonPage(props: PageProps<"/admin/status-po
     return String((Array.isArray(v) ? v[0] : v) ?? "").trim();
   };
 
-  const status = STATUS_API[ambil("status")] ? ambil("status") : "";
+  const status = TAB_STATUS[ambil("status")] ? ambil("status") : "";
+  const provinsi = ambil("provinsi");
   const desa = ambil("desa");
+  const tahun = /^\d{4}$/.test(ambil("tahun")) ? ambil("tahun") : "";
   const q = ambil("q");
   const page = Math.max(1, Number(ambil("page")) || 1);
   const perPage = Math.min(200, Math.max(5, Number(ambil("per")) || 50));
 
-  let desaList: ApiDesa[] = [];
+  let data: Awaited<ReturnType<typeof ambilStatusPohon>> | null = null;
   try {
-    desaList = (await apiGet<Record<string, unknown>[]>("getdesa")).map(mapDesa);
+    data = await ambilStatusPohon();
   } catch {
-    // grafik & dropdown lokasi kosong
+    data = null;
   }
 
-  // Filter dasar (lokasi + pencarian) dipakai tabel & hitungan tiap tab.
-  const desaApi = desa ? await desaUntukApi(desa, desaList) : "";
-  const dasar = new URLSearchParams();
-  if (desaApi) dasar.set("desa", desaApi);
-  if (q) dasar.set("q", q);
-  const hitung = (s?: string) => {
-    const p = new URLSearchParams(dasar);
-    p.set("page", "1");
-    p.set("per_page", "1");
-    if (s) p.set("status", s);
-    return apiGet<{ total?: number }>(`pohonmapall?${p.toString()}`);
+  if (!data) {
+    return (
+      <main className="w-full px-6 py-8 lg:px-10">
+        <h1 className="text-xl font-bold pa-hgrad">Status Pohon</h1>
+        <p className="mt-8 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-950/40 dark:text-red-400">
+          Gagal memuat data pohon. Muat ulang halaman untuk mencoba lagi.
+        </p>
+      </main>
+    );
+  }
+
+  const { pohon, desaList } = data;
+  // Lokasi harus berada di provinsi terpilih; bila tidak, abaikan lokasi.
+  const desaValid =
+    desa && (!provinsi || desaList.some((d) => d.name === desa && (d.provinsi?.trim() || "Lainnya") === provinsi))
+      ? desa
+      : "";
+
+  const tersaring = saringPohon(pohon, { provinsi, desa: desaValid, tahun, q });
+  const hitung = (k?: string) => (k ? tersaring.filter((t) => t.statusKey === k).length : tersaring.length);
+  const jumlah = {
+    semua: hitung(),
+    diadopsi: hitung("ADOPTED"),
+    tersedia: hitung("AVAILABLE"),
+    dipesan: hitung("RESERVED"),
   };
 
-  const tabel = new URLSearchParams(dasar);
-  tabel.set("page", String(page));
-  tabel.set("per_page", String(perPage));
-  if (status) tabel.set("status", STATUS_API[status]);
+  const barisStatus = status ? tersaring.filter((t) => t.statusKey === TAB_STATUS[status]) : tersaring;
+  const urut = [...barisStatus].sort((a, b) => a.code.localeCompare(b.code, "id", { numeric: true }));
+  const total = urut.length;
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
+  const hal = Math.min(page, totalPages);
+  const rows = urut.slice((hal - 1) * perPage, hal * perPage);
 
-  const [resTabel, ...resHitung] = await Promise.allSettled([
-    apiGet<{ data?: Record<string, unknown>[]; total?: number }>(`pohonmapall?${tabel.toString()}`),
-    hitung(),
-    hitung("ADOPTED"),
-    hitung("AVAILABLE"),
-    hitung("RESERVED"),
-  ]);
-
-  let rows: BarisStatusPohon[] = [];
-  let total = 0;
-  const fetchError = resTabel.status === "rejected";
-  if (resTabel.status === "fulfilled") {
-    const mentah = resTabel.value.data ?? [];
-    rows = mapTrees(mentah).map((t, i) => ({
-      ...t,
-      pengasuh: String(mentah[i].pengasuh ?? "").trim(),
-      tglPesan: tanggalValid(mentah[i].tgl_pesan),
-      tglAdopsi: tanggalValid(mentah[i].tgl_adopt),
-    }));
-    total = Number(resTabel.value.total) || 0;
+  // Grafik mengikuti filter provinsi, lokasi, tahun & pencarian.
+  const perLokasi = new Map<string, TitikStatusLokasi>();
+  for (const t of tersaring) {
+    const titik = perLokasi.get(t.lokasi) ?? { lokasi: t.lokasi, diadopsi: 0, tersedia: 0, dipesan: 0, lainnya: 0 };
+    if (t.statusKey === "ADOPTED") titik.diadopsi++;
+    else if (t.statusKey === "AVAILABLE") titik.tersedia++;
+    else if (t.statusKey === "RESERVED") titik.dipesan++;
+    else titik.lainnya++;
+    perLokasi.set(t.lokasi, titik);
   }
-  const [semua, diadopsi, tersedia, dipesan] = resHitung.map(totalDari);
 
+  const provinsiOpsi = [...new Set(desaList.map((d) => d.provinsi?.trim() || "Lainnya"))].sort();
   const lokasiOpsi = desaList
     .map((d) => ({ value: d.name, label: labelLokasi(d), provinsi: d.provinsi?.trim() || "Lainnya" }))
+    .filter((l) => !provinsi || l.provinsi === provinsi)
     .sort((a, b) => a.provinsi.localeCompare(b.provinsi) || a.label.localeCompare(b.label));
-  const lokasiAktif = lokasiOpsi.find((l) => l.value === desa)?.label ?? "";
+  const tahunOpsi = [...new Set(pohon.map((t: PohonStatus) => t.tahun).filter((y): y is string => !!y))].sort().reverse();
+
+  const keterangan = [
+    provinsi,
+    lokasiOpsi.find((l) => l.value === desaValid)?.label,
+    tahun && `Tahun ${tahun}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <main className="w-full px-6 py-8 lg:px-10">
       <h1 className="text-xl font-bold pa-hgrad">Status Pohon</h1>
       <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
         Pantau seluruh pohon berdasarkan status: diadopsi, tersedia, dan dipesan. Filter per
-        lokasi, cari, lalu ekspor ke CSV.
+        provinsi, lokasi, dan tahun adopsi/pesan, cari, lalu ekspor ke CSV.
       </p>
 
-      <StatusPohonChart
-        data={desaList.map((d) => ({
-          lokasi: labelLokasi(d),
-          provinsi: d.provinsi?.trim() || "Lainnya",
-          diadopsi: d.adopted,
-          tersedia: d.available,
-          lainnya: Math.max(0, d.total - d.adopted - d.available),
-        }))}
-      />
+      <StatusPohonChart data={[...perLokasi.values()]} keterangan={keterangan || "Semua data"} />
 
-      {fetchError ? (
-        <p className="mt-8 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-950/40 dark:text-red-400">
-          Gagal memuat data pohon. Muat ulang halaman untuk mencoba lagi.
-        </p>
-      ) : (
-        <StatusPohonTable
-          rows={rows}
-          total={total}
-          page={page}
-          perPage={perPage}
-          status={status}
-          desa={desa}
-          desaApi={desaApi}
-          q={q}
-          lokasiOpsi={lokasiOpsi}
-          lokasiAktif={lokasiAktif}
-          jumlah={{ semua, diadopsi, tersedia, dipesan }}
-          statusApi={status ? STATUS_API[status] : ""}
-        />
-      )}
+      <StatusPohonTable
+        rows={rows}
+        total={total}
+        page={hal}
+        perPage={perPage}
+        status={status}
+        provinsi={provinsi}
+        desa={desaValid}
+        tahun={tahun}
+        q={q}
+        provinsiOpsi={provinsiOpsi}
+        lokasiOpsi={lokasiOpsi}
+        tahunOpsi={tahunOpsi}
+        keterangan={keterangan}
+        jumlah={jumlah}
+      />
     </main>
   );
-}
-
-// "0000-00-00" / kosong → null.
-function tanggalValid(v: unknown): string | null {
-  const s = String(v ?? "").trim();
-  return /^\d{4}-\d{2}-\d{2}/.test(s) && !s.startsWith("0000") ? s.slice(0, 10) : null;
 }

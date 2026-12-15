@@ -4,18 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Download, RotateCcw, Search } from "lucide-react";
-import type { ApiTree } from "@/lib/api";
-import { namaDesa, rupiah, tampilanStatusTree, tanggal } from "@/lib/format";
+import type { PohonStatus } from "@/lib/status-pohon";
+import { rupiah, tampilanStatusTree, tanggal } from "@/lib/format";
 import StatusBadge from "@/components/status-badge";
 import RowsPerPage from "@/components/admin/rows-per-page";
 
-export type BarisStatusPohon = ApiTree & {
-  pengasuh: string;
-  tglPesan: string | null;
-  tglAdopsi: string | null;
-};
-
-type Jumlah = { semua: number | null; diadopsi: number | null; tersedia: number | null; dipesan: number | null };
+type Jumlah = { semua: number; diadopsi: number; tersedia: number; dipesan: number };
 
 const TAB = [
   { v: "", l: "Semua", k: "semua", aktif: "bg-emerald-700 text-white" },
@@ -34,26 +28,30 @@ export default function StatusPohonTable({
   page,
   perPage,
   status,
+  provinsi,
   desa,
+  tahun,
   q,
+  provinsiOpsi,
   lokasiOpsi,
-  lokasiAktif,
+  tahunOpsi,
+  keterangan,
   jumlah,
-  statusApi,
-  desaApi,
 }: {
-  rows: BarisStatusPohon[];
+  rows: PohonStatus[];
   total: number;
   page: number;
   perPage: number;
   status: string;
+  provinsi: string;
   desa: string;
+  tahun: string;
   q: string;
+  provinsiOpsi: string[];
   lokasiOpsi: { value: string; label: string; provinsi: string }[];
-  lokasiAktif: string;
+  tahunOpsi: string[];
+  keterangan: string;
   jumlah: Jumlah;
-  statusApi: string;
-  desaApi: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -80,10 +78,10 @@ export default function StatusPohonTable({
   }, [qKetik, q, ubah]);
 
   const totalPages = Math.max(1, Math.ceil(total / perPage));
-  const adaFilter = q !== "" || desa !== "" || status !== "";
+  const adaFilter = q !== "" || desa !== "" || status !== "" || provinsi !== "" || tahun !== "";
   const provinsiGrup = [...new Set(lokasiOpsi.map((l) => l.provinsi))];
-  const csvHref = `/api/admin/pohon-csv?${new URLSearchParams(
-    Object.entries({ q, desa: desaApi, status: statusApi }).filter(([, v]) => v !== ""),
+  const csvHref = `/api/admin/status-pohon-csv?${new URLSearchParams(
+    Object.entries({ q, provinsi, desa, tahun, status }).filter(([, v]) => v !== ""),
   ).toString()}`;
 
   return (
@@ -108,10 +106,10 @@ export default function StatusPohonTable({
             >
               <span className={`text-xs font-semibold ${aktif ? "text-white/85" : "text-zinc-500 dark:text-zinc-400"}`}>
                 {t.l}
-                {lokasiAktif ? ` · ${lokasiAktif}` : ""}
+                {keterangan ? ` · ${keterangan}` : ""}
               </span>
               <span className="mt-1 block text-2xl font-bold tabular-nums">
-                {n === null ? "—" : n.toLocaleString("id-ID")}
+                {n.toLocaleString("id-ID")}
               </span>
             </button>
           );
@@ -130,6 +128,21 @@ export default function StatusPohonTable({
               className="w-64 rounded-xl border border-zinc-200 bg-white py-2 pr-3 pl-9 text-sm text-zinc-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:border-night-700 dark:bg-night-950 dark:text-zinc-100 dark:focus:border-emerald-400 dark:focus:ring-emerald-900/40"
             />
           </div>
+          <select
+            value={provinsi || "semua"}
+            onChange={(e) =>
+              ubah({ provinsi: e.target.value === "semua" ? null : e.target.value, desa: null, page: null })
+            }
+            aria-label="Filter provinsi"
+            className={selectClass}
+          >
+            <option value="semua">Semua provinsi</option>
+            {provinsiOpsi.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
           <select
             value={desa || "semua"}
             onChange={(e) => ubah({ desa: e.target.value === "semua" ? null : e.target.value, page: null })}
@@ -160,12 +173,26 @@ export default function StatusPohonTable({
             <option value="tersedia">Tersedia</option>
             <option value="dipesan">Dipesan</option>
           </select>
+          <select
+            value={tahun || "semua"}
+            onChange={(e) => ubah({ tahun: e.target.value === "semua" ? null : e.target.value, page: null })}
+            aria-label="Filter tahun adopsi/pesan"
+            title="Tahun adopsi (pohon diadopsi) / tahun pesan (pohon dipesan)"
+            className={selectClass}
+          >
+            <option value="semua">Semua tahun</option>
+            {tahunOpsi.map((y) => (
+              <option key={y} value={y}>
+                Tahun {y}
+              </option>
+            ))}
+          </select>
           {adaFilter && (
             <button
               type="button"
               onClick={() => {
                 setQKetik("");
-                ubah({ q: null, desa: null, status: null, page: null });
+                ubah({ q: null, provinsi: null, desa: null, tahun: null, status: null, page: null });
               }}
               className="inline-flex items-center gap-1 rounded-xl border border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 dark:border-night-700 dark:text-zinc-300 dark:hover:bg-night-800"
             >
@@ -238,7 +265,10 @@ export default function StatusPohonTable({
                         <p className="font-medium text-emerald-950 dark:text-emerald-50">{t.localName || "—"}</p>
                         <p className="text-xs text-zinc-500 italic dark:text-zinc-400">{t.species || "—"}</p>
                       </td>
-                      <td className="px-4 py-3">{namaDesa(t.desa)}</td>
+                      <td className="px-4 py-3">
+                        {t.lokasi}
+                        <span className="block text-xs text-zinc-400">{t.provinsi}</span>
+                      </td>
                       <td className="px-4 py-3">
                         <StatusBadge label={st.label} className={st.className} />
                       </td>

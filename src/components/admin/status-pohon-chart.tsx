@@ -1,10 +1,9 @@
 "use client";
 
 // Grafik halaman Status Pohon: donat komposisi status + bar bertumpuk per
-// lokasi. Sumber: hitungan per desa dari getdesa (adopted / available /
-// total); sisa = dipesan, beku, atau status lain.
+// lokasi. Data sudah tersaring di server (provinsi, lokasi, tahun, cari).
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   Bar,
   BarChart,
@@ -31,31 +30,32 @@ const TOOLTIP_STYLE = {
 const SERI = [
   { key: "diadopsi", label: "Diadopsi", warna: "#059669" },
   { key: "tersedia", label: "Tersedia", warna: "#6ee7b7" },
-  { key: "lainnya", label: "Dipesan / beku / lainnya", warna: "#f59e0b" },
+  { key: "dipesan", label: "Dipesan", warna: "#f59e0b" },
+  { key: "lainnya", label: "Beku / dipesan admin / mitra", warna: "#94a3b8" },
 ] as const;
 
 export type TitikStatusLokasi = {
   lokasi: string;
-  provinsi: string;
   diadopsi: number;
   tersedia: number;
+  dipesan: number;
   lainnya: number;
 };
 
 const angka = (v: unknown) => Number(v ?? 0).toLocaleString("id-ID");
 
-export default function StatusPohonChart({ data }: { data: TitikStatusLokasi[] }) {
-  const [provinsi, setProvinsi] = useState("semua");
+const jml = (d: TitikStatusLokasi) => d.diadopsi + d.tersedia + d.dipesan + d.lainnya;
 
-  const provinsiList = useMemo(() => [...new Set(data.map((d) => d.provinsi))].sort(), [data]);
-
+export default function StatusPohonChart({
+  data,
+  keterangan,
+}: {
+  data: TitikStatusLokasi[];
+  keterangan: string;
+}) {
   const tersaring = useMemo(
-    () =>
-      data
-        .filter((d) => provinsi === "semua" || d.provinsi === provinsi)
-        .filter((d) => d.diadopsi + d.tersedia + d.lainnya > 0)
-        .sort((a, b) => b.diadopsi + b.tersedia + b.lainnya - (a.diadopsi + a.tersedia + a.lainnya)),
-    [data, provinsi],
+    () => data.filter((d) => jml(d) > 0).sort((a, b) => jml(b) - jml(a)),
+    [data],
   );
 
   const donat = SERI.map((s) => ({
@@ -65,7 +65,6 @@ export default function StatusPohonChart({ data }: { data: TitikStatusLokasi[] }
   })).filter((s) => s.total > 0);
   const donatTotal = donat.reduce((n, s) => n + s.total, 0);
 
-  if (data.length === 0) return null;
 
   return (
     <div className="mt-6 grid gap-6 lg:grid-cols-3">
@@ -75,19 +74,9 @@ export default function StatusPohonChart({ data }: { data: TitikStatusLokasi[] }
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold pa-hgrad">Komposisi Status</h3>
-          <select
-            value={provinsi}
-            onChange={(e) => setProvinsi(e.target.value)}
-            aria-label="Filter provinsi grafik"
-            className="rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-xs text-zinc-900 outline-none focus:border-emerald-500 dark:border-night-700 dark:bg-night-950 dark:text-zinc-100"
-          >
-            <option value="semua">Semua provinsi</option>
-            {provinsiList.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
+          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-night-800 dark:text-emerald-300">
+            {keterangan}
+          </span>
         </div>
         <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
           {donatTotal.toLocaleString("id-ID")} pohon
@@ -133,7 +122,7 @@ export default function StatusPohonChart({ data }: { data: TitikStatusLokasi[] }
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold pa-hgrad">Status Pohon per Lokasi</h3>
           <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-night-800 dark:text-emerald-300">
-            {provinsi === "semua" ? "Semua provinsi" : provinsi}
+            {keterangan}
           </span>
         </div>
         <div className="mt-4 overflow-x-auto">
