@@ -9,6 +9,7 @@ import {
   clearPending2fa,
 } from "@/lib/auth";
 import { apiPost } from "@/lib/api";
+import { bypassOtpAktif } from "@/lib/otp-bypass";
 import { issueCaptcha, verifyCaptcha } from "@/lib/captcha";
 import { clearGuard, formatLockMessage, lockRemaining, recordFailure } from "@/lib/login-guard";
 
@@ -139,7 +140,8 @@ export async function login(_prev: AuthState, formData: FormData): Promise<AuthS
   };
 
   // Admin & akun mitra wajib melewati 2FA (OTP email). Donor cukup captcha.
-  if (admin >= 1 || mitraId) {
+  // Pengecualian: akun yang diberi bypass OTP oleh admin di Kelola User.
+  if ((admin >= 1 || mitraId) && !(await bypassOtpAktif(session.userId))) {
     const emaile = String(res.email ?? email).trim().toLowerCase();
     try {
       const otp = await apiPost<{ value?: string | number; pesan?: string }>("kirimotplogin", { emaile });

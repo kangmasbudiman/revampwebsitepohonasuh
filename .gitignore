@@ -53,3 +53,6 @@ next-env.d.ts
 # config deployment (salin dari next.config.ts.example di server —
 # TANPA file ini next/image & upload pohon rusak, lihat insiden eded82c)
 /next.config.ts
+
+# data runtime (bypass OTP, dll.)
+/data

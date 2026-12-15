@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight, ShieldOff } from "lucide-react";
 import type { ApiMember } from "@/lib/api";
 import { updateStatusMember, ubahPeranMember, hapusMember } from "@/lib/actions/member";
+import { aturBypassOtp } from "@/lib/actions/otp-bypass";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
 import RowsPerPage from "@/components/admin/rows-per-page";
 
@@ -15,7 +16,10 @@ const PERAN_BADGE: Record<number, { label: string; className: string }> = {
   2: { label: "Petugas", className: "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300" },
 };
 
-type Filter = "semua" | "0" | "1" | "2" | "aktif" | "nonaktif";
+/** Bypass OTP yang berlaku; sampai = teks waktu kedaluwarsa (null = tanpa batas). */
+export type InfoBypass = { sampai: string | null; oleh: string };
+
+type Filter = "semua" | "0" | "1" | "2" | "aktif" | "nonaktif" | "bypass";
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: "semua", label: "Semua" },
@@ -24,17 +28,23 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: "2", label: "Petugas" },
   { value: "aktif", label: "Aktif" },
   { value: "nonaktif", label: "Nonaktif" },
+  { value: "bypass", label: "Bypass OTP" },
 ];
 
 export default function UserTable({
   members,
   ownId,
   initialQuery = "",
+  mitraIds = [],
+  bypass = {},
 }: {
   members: ApiMember[];
   ownId: number;
   initialQuery?: string;
+  mitraIds?: number[];
+  bypass?: Record<number, InfoBypass>;
 }) {
+  const mitraSet = useMemo(() => new Set(mitraIds), [mitraIds]);
   const [q, setQ] = useState(initialQuery);
   const [filter, setFilter] = useState<Filter>("semua");
   const [page, setPage] = useState(1);
@@ -48,10 +58,11 @@ export default function UserTable({
       }
       if (filter === "aktif") return m.aktif;
       if (filter === "nonaktif") return !m.aktif;
+      if (filter === "bypass") return !!bypass[m.id];
       if (filter !== "semua") return String(m.admin) === filter;
       return true;
     });
-  }, [members, q, filter]);
+  }, [members, q, filter, bypass]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   const current = Math.min(page, totalPages);
@@ -97,13 +108,14 @@ export default function UserTable({
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[760px] text-left text-sm">
+        <table className="w-full min-w-[900px] text-left text-sm">
           <thead className="pa-thead border-b border-emerald-100 text-xs uppercase tracking-wide dark:border-night-700">
             <tr>
               <th className="px-4 py-3">Member</th>
               <th className="px-4 py-3">Peran</th>
               <th className="px-4 py-3">Tanggal Daftar</th>
               <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">OTP Login</th>
               <th className="px-4 py-3 text-right">Aksi</th>
             </tr>
           </thead>
@@ -111,6 +123,9 @@ export default function UserTable({
             {rows.map((m) => {
               const peran = PERAN_BADGE[m.admin] ?? PERAN_BADGE[0];
               const sendiri = m.id === ownId;
+              const mitra = mitraSet.has(m.id);
+              const wajibOtp = m.admin >= 1 || mitra;
+              const bp = bypass[m.id];
               return (
                 <tr key={m.id} className="hover:bg-emerald-50/50 dark:hover:bg-night-800/40">
                   <td className="px-4 py-3">
@@ -122,6 +137,11 @@ export default function UserTable({
                     <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${peran.className}`}>
                       {peran.label}
                     </span>
+                    {mitra && (
+                      <span className="ml-1 rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-800 dark:bg-violet-950/60 dark:text-violet-300">
+                        Mitra
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-zinc-600 dark:text-zinc-300">{m.tanggal ?? "—"}</td>
                   <td className="px-4 py-3">
@@ -134,6 +154,62 @@ export default function UserTable({
                     >
                       {m.aktif ? "Aktif" : "Nonaktif"}
                     </span>
+                  </td>
+                  <td className="px-4 py-3" data-testid={`otp-${m.id}`}>
+                    {!wajibOtp ? (
+                      <span className="text-xs text-zinc-400 dark:text-zinc-500" title="Akun pengadopsi tidak memakai OTP">
+                        —
+                      </span>
+                    ) : bp ? (
+                      <div>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-800 dark:bg-orange-950/60 dark:text-orange-300">
+                          <ShieldOff className="h-3.5 w-3.5" aria-hidden />
+                          Bypass aktif
+                        </span>
+                        <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                          {bp.sampai ? `s/d ${bp.sampai}` : "Tanpa batas waktu"}
+                        </p>
+                        {bp.oleh && (
+                          <p className="text-[11px] text-zinc-400 dark:text-zinc-500">oleh {bp.oleh}</p>
+                        )}
+                        <form action={aturBypassOtp} className="mt-1.5">
+                          <input type="hidden" name="idmember" value={m.id} />
+                          <input type="hidden" name="nama" value={m.name} />
+                          <input type="hidden" name="mode" value="mati" />
+                          <ConfirmSubmit
+                            message={`Matikan bypass OTP untuk ${m.name}? Login berikutnya kembali wajib kode OTP.`}
+                            className="rounded-lg border border-emerald-200 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:border-night-700 dark:text-emerald-300 dark:hover:bg-night-800"
+                          >
+                            Matikan bypass
+                          </ConfirmSubmit>
+                        </form>
+                      </div>
+                    ) : (
+                      <form action={aturBypassOtp} className="flex flex-wrap items-center gap-1.5">
+                        <span className="mr-1 text-xs text-zinc-500 dark:text-zinc-400">Wajib OTP</span>
+                        <input type="hidden" name="idmember" value={m.id} />
+                        <input type="hidden" name="mode" value="aktif" />
+                        <select
+                          name="durasi"
+                          defaultValue="1"
+                          aria-label={`Masa berlaku bypass OTP ${m.name}`}
+                          data-testid={`bypass-durasi-${m.id}`}
+                          className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-700 outline-none focus:border-emerald-500 dark:border-night-700 dark:bg-night-950 dark:text-zinc-200"
+                        >
+                          <option value="1">1 hari</option>
+                          <option value="7">7 hari</option>
+                          <option value="30">30 hari</option>
+                          <option value="0">Tanpa batas</option>
+                        </select>
+                        <ConfirmSubmit
+                          message={`Aktifkan bypass OTP untuk ${m.name}? Akun ini bisa login hanya dengan email & kata sandi, tanpa kode OTP, selama masa yang dipilih.`}
+                          confirmLabel="Ya, Bypass"
+                          className="rounded-lg border border-orange-200 px-2.5 py-1 text-xs font-semibold text-orange-700 transition-colors hover:bg-orange-50 dark:border-orange-900/60 dark:text-orange-300 dark:hover:bg-orange-950/40"
+                        >
+                          Bypass
+                        </ConfirmSubmit>
+                      </form>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <Link
@@ -210,7 +286,7 @@ export default function UserTable({
             })}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-zinc-500 dark:text-zinc-400">
+                <td colSpan={6} className="px-4 py-10 text-center text-zinc-500 dark:text-zinc-400">
                   Tidak ada user yang cocok.
                 </td>
               </tr>

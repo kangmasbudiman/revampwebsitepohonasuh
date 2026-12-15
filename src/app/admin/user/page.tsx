@@ -2,9 +2,20 @@ import Link from "next/link";
 import { UserPlus } from "lucide-react";
 import SuccessPopup from "@/components/admin/success-popup";
 import { requireAdminLevel } from "@/lib/guard";
-import { apiGet, mapMembers, type ApiMember } from "@/lib/api";
+import { apiGet, mapMembers, mapMitra, type ApiMember } from "@/lib/api";
+import { daftarBypassOtp } from "@/lib/otp-bypass";
 import { kirimPesan, tambahMember } from "@/lib/actions/member";
-import UserTable from "@/components/admin/user-table";
+import UserTable, { type InfoBypass } from "@/components/admin/user-table";
+
+const fmtWaktu = (ms: number) =>
+  new Date(ms).toLocaleString("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
 export const metadata = { title: "Kelola User" };
 
@@ -22,6 +33,23 @@ export default async function KelolaUserPage({
     fetchError = true;
   }
 
+  // Akun yang wajib OTP saat login: admin, petugas, dan akun mitra.
+  let mitraIds: number[] = [];
+  try {
+    mitraIds = (await apiGet<Record<string, unknown>[]>("mitralist"))
+      .map(mapMitra)
+      .flatMap((m) => (m.akun ? [m.akun.id] : []));
+  } catch {
+    mitraIds = [];
+  }
+  const bypass: Record<number, InfoBypass> = {};
+  for (const b of await daftarBypassOtp()) {
+    bypass[b.userId] = {
+      sampai: b.sampai === null ? null : fmtWaktu(b.sampai),
+      oleh: b.olehNama,
+    };
+  }
+
   const kirimId = Number((Array.isArray(sp?.kirim) ? sp.kirim[0] : sp?.kirim) ?? NaN);
   const target = Number.isFinite(kirimId) ? members.find((m) => m.id === kirimId) : undefined;
   const tambah = !!sp?.tambah;
@@ -31,7 +59,8 @@ export default async function KelolaUserPage({
       <h1 className="text-xl font-bold pa-hgrad">Kelola User</h1>
       <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
         Daftar seluruh akun terdaftar. Akun yang dinonaktifkan otomatis ditolak saat login di
-        web maupun aplikasi mobile.
+        web maupun aplikasi mobile. Akun admin, petugas, dan mitra wajib kode OTP saat login web —
+        kecuali diberi <strong>bypass OTP</strong> di kolom OTP.
       </p>
 
       {sp?.updated && (
@@ -192,6 +221,8 @@ export default async function KelolaUserPage({
         <UserTable
           members={members}
           ownId={session.userId}
+          mitraIds={mitraIds}
+          bypass={bypass}
           initialQuery={(Array.isArray(sp?.q) ? sp.q[0] : sp?.q) ?? ""}
         />
       )}
