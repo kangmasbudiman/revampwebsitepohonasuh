@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, Sprout } from "lucide-react";
+import { ChevronLeft, ChevronRight, Gift, Sprout } from "lucide-react";
 import { useI18n } from "@/components/i18n-provider";
 import type { ApiAdopsiTerKini } from "@/lib/api";
 import { labelLokasi } from "@/lib/format";
@@ -120,34 +120,64 @@ export default function RecentAdopters({
         ref={trackRef}
         className="mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {items.map((it, i) => (
-          <Link
-            key={`${it.code}-${i}`}
-            href={`/pohon/${it.code}`}
-            className="flex min-w-[270px] max-w-[320px] flex-1 snap-start items-center gap-3 rounded-2xl border border-emerald-100 bg-white p-3 shadow-sm transition-all hover:border-emerald-300 hover:shadow-md"
-          >
-            {it.photoUrl && (
-              <Image
-                src={it.photoUrl}
-                alt={it.localName ?? it.code}
-                width={56}
-                height={56}
-                className="h-14 w-14 shrink-0 rounded-xl object-cover"
-              />
-            )}
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-emerald-950">{it.adopter}</p>
-              <p className="truncate text-xs text-zinc-600">
-                {t.recentAdopts.replaceAll("{tree}", it.localName || it.code)}{" "}
-                <span className="font-mono font-semibold text-emerald-700">{it.code}</span>
-              </p>
-              <p className="mt-0.5 truncate text-xs text-zinc-400">
-                <span>{labelLokasi({ name: it.desa, label: labelDesaNorm[norm(it.desa)] ?? null })}</span>
-                {it.tanggal ? ` · ${fmtTanggal(it.tanggal)}` : ""}
-              </p>
-            </div>
-          </Link>
-        ))}
+        {items.map((it, i) => {
+          const hadiah = !!it.penerima;
+          return (
+            <Link
+              key={`${it.code}-${i}`}
+              href={`/pohon/${it.code}`}
+              data-hadiah={hadiah ? "1" : undefined}
+              className={`relative flex min-w-[270px] max-w-[320px] flex-1 snap-start items-center gap-3 rounded-2xl border p-3 shadow-sm transition-all hover:shadow-md ${
+                hadiah
+                  ? "border-amber-200 bg-gradient-to-br from-amber-50 to-white hover:border-amber-300"
+                  : "border-emerald-100 bg-white hover:border-emerald-300"
+              }`}
+            >
+              {it.photoUrl && (
+                <span className="relative shrink-0">
+                  <Image
+                    src={it.photoUrl}
+                    alt={it.localName ?? it.code}
+                    width={56}
+                    height={56}
+                    className="h-14 w-14 rounded-xl object-cover"
+                  />
+                  {hadiah && (
+                    <span className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-white shadow ring-2 ring-white">
+                      <Gift className="h-3 w-3" aria-hidden />
+                    </span>
+                  )}
+                </span>
+              )}
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-950">
+                  <span className="truncate">{it.penerima || it.adopter}</span>
+                  {hadiah && (
+                    <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700">
+                      {t.recentGift}
+                    </span>
+                  )}
+                </p>
+                <p className="truncate text-xs text-zinc-600">
+                  {hadiah ? (
+                    <>
+                      <span className="text-amber-700">{t.recentGiftFrom.replaceAll("{name}", it.adopter)}</span>
+                      {" · "}
+                      {it.localName || it.code}{" "}
+                    </>
+                  ) : (
+                    <>{t.recentAdopts.replaceAll("{tree}", it.localName || it.code)} </>
+                  )}
+                  <span className="font-mono font-semibold text-emerald-700">{it.code}</span>
+                </p>
+                <p className="mt-0.5 truncate text-xs text-zinc-400">
+                  <span>{labelLokasi({ name: it.desa, label: labelDesaNorm[norm(it.desa)] ?? null })}</span>
+                  {it.tanggal ? ` · ${fmtTanggal(it.tanggal)}` : ""}
+                </p>
+              </div>
+            </Link>
+          );
+        })}
       </div>
     </section>
   );

@@ -22,6 +22,7 @@ import {
   type ApiTestimoni,
   type ApiTree,
 } from "@/lib/api";
+import { tandaiHadiah } from "@/lib/adopsi-hadiah";
 import { getSettings } from "@/lib/settings";
 import { kunciDesa, labelLokasi, petaLokasi } from "@/lib/format";
 import { getDict } from "@/lib/i18n";
@@ -100,7 +101,9 @@ export default async function HomePage() {
     // section opsional
   }
   try {
-    adopsiTerkini = mapAdopsiTerKini(await apiGet<Record<string, unknown>[]>("adopsiterkini"));
+    adopsiTerkini = await tandaiHadiah(
+      mapAdopsiTerKini(await apiGet<Record<string, unknown>[]>("adopsiterkini")),
+    );
   } catch {
     // slider opsional
   }

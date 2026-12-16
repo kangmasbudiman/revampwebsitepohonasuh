@@ -85,6 +85,8 @@ export const dict: Dict = {
     goToSlideAria: "Go to slide {n}",
     recentTitle: "Recent Adopters",
     recentAdopts: "adopted {tree}",
+    recentGift: "Gift",
+    recentGiftFrom: "from {name}",
     statTrees: "Total Trees Recorded",
     statAdopted: "Trees Adopted",
     statLocations: "Forest Locations",

@@ -86,7 +86,7 @@ async function ambilSemuaMentah(): Promise<Record<string, unknown>[]> {
 const semuaMentah = buatCache(ambilSemuaMentah);
 // Riwayat adopsi lengkap (data_adopsi, ±11 rb baris) — data_pohon.tgl_adopt
 // hanya menyimpan adopsi terakhir, jadi filter tahun memakai riwayat ini.
-const semuaRiwayat = buatCache(async () => {
+export const semuaRiwayat = buatCache(async () => {
   const r = await apiGet<Mentah>("adopsilist");
   return Array.isArray(r) ? r : [];
 });

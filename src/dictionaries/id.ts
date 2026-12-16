@@ -86,6 +86,8 @@ export const dict = {
     goToSlideAria: "Ke slide {n}",
     recentTitle: "Pengadopsi Terkini",
     recentAdopts: "mengadopsi {tree}",
+    recentGift: "Hadiah",
+    recentGiftFrom: "dari {name}",
     statTrees: "Total Pohon Terdata",
     statAdopted: "Pohon Teradopsi",
     statLocations: "Lokasi Hutan",

@@ -1425,6 +1425,8 @@ export type ApiAdopsiTerKini = {
   desa: string;
   tanggal: string | null;
   photoUrl: string;
+  /** Nama penerima bila pohon ini dihadiahkan (diisi lib/adopsi-hadiah). */
+  penerima?: string | null;
 };
 
 export function mapAdopsiTerKini(rows: Record<string, unknown>[]): ApiAdopsiTerKini[] {
