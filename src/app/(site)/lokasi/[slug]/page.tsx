@@ -50,14 +50,20 @@ export default async function LocationDetailPage(props: PageProps<"/lokasi/[slug
   }
   if (!desa) notFound();
 
-  try {
-    petaPohon = mapPetaPohons(
-      await apiPost<Record<string, unknown>[]>("pohonmapdesa", { desa: desa.name }),
-    );
-  } catch {
-    // peta opsional — kartu statistik tetap tampil
-  }
-  const titikPeta = petaPohon.filter((p) => p.lat !== null && p.lng !== null);
+  // pohonmapdesa mencocokkan data_pohon.desa persis, padahal isinya campuran
+  // nama ("Long Pada") dan slug ("airtenam") — ambil dengan semua varian
+  // nama/label/slug lalu gabungkan tanpa duplikat.
+  const varian = [...new Set([desa.name, desa.label, desa.slug].filter((v): v is string => !!v))];
+  const hasil = await Promise.all(
+    varian.map((v) =>
+      apiPost<Record<string, unknown>[]>("pohonmapdesa", { desa: v })
+        .then((rows) => (Array.isArray(rows) ? mapPetaPohons(rows) : []))
+        .catch(() => [] as ApiPetaPohon[]), // peta opsional — kartu statistik tetap tampil
+    ),
+  );
+  const sudah = new Set<number>();
+  petaPohon = hasil.flat().filter((p) => !sudah.has(p.id) && !!sudah.add(p.id));
+  const titikPeta = buangPencilan(petaPohon);
 
   const pct = desa.total > 0 ? Math.round((desa.adopted / desa.total) * 100) : 0;
   const d = (await getDict()).pages.lokasiDetail;
@@ -204,4 +210,27 @@ export default async function LocationDetailPage(props: PageProps<"/lokasi/[slug
       )}
     </main>
   );
+}
+
+const median = (v: number[]) => {
+  const s = [...v].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+// Koordinat salah ketik di data survei (mis. lng 10.3 bukan 101.3, lat
+// -11.45 bukan -0.11, tanda minus hilang) membuat peta melebar ke seluruh
+// pulau/dunia. Titik > ~30 km (0.3°) dari median disembunyikan — tapi hanya
+// bila jumlahnya minoritas (< 20%), karena satu lokasi bisa sungguh punya
+// dua kawasan (mis. KBKA).
+function buangPencilan(pohon: ApiPetaPohon[]): (ApiPetaPohon & { lat: number; lng: number })[] {
+  const ada = pohon.filter(
+    (p): p is ApiPetaPohon & { lat: number; lng: number } =>
+      p.lat !== null && p.lng !== null && p.lat > -11 && p.lat < 6 && p.lng > 95 && p.lng < 141,
+  );
+  if (ada.length < 5) return ada;
+  const mLat = median(ada.map((p) => p.lat));
+  const mLng = median(ada.map((p) => p.lng));
+  const dekat = ada.filter((p) => Math.max(Math.abs(p.lat - mLat), Math.abs(p.lng - mLng)) <= 0.3);
+  return ada.length - dekat.length < ada.length * 0.2 ? dekat : ada;
 }
