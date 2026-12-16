@@ -1,12 +1,37 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/guard";
-import { apiPost, mapAdopsiPohons, type ApiAdopsiPohon } from "@/lib/api";
+import { apiGet, apiPost, mapAdopsiPohons, type ApiAdopsiPohon } from "@/lib/api";
 import { rupiah, tanggal } from "@/lib/format";
 import { ArrowLeft } from "lucide-react";
 import PrintButton from "@/components/print-button";
 
 export const metadata = { title: "Invoice Adopsi" };
+
+const ALAMAT_KANTOR = "Jl. Inu Kertapati No.12, Pematang Sulur, Kec. Telanaipura, Kota Jambi, Jambi 36124";
+
+type Rekening = { bank: string; noRek: string; atasNama: string };
+
+// Rekening & email resmi dari Pengaturan (getrekening / getkontak) — sama
+// dengan halaman bayar mitra. Nama bank diambil dari ikon (mis. bni.png),
+// karena kolom nama_bank berisi nama rekening ("Pohon Asuh KKI Warsi").
+async function ambilRekeningKontak(): Promise<{ rekening: Rekening[]; email: string }> {
+  const [rek, kontak] = await Promise.all([
+    apiGet<Record<string, unknown>[]>("getrekening").catch(() => []),
+    apiGet<Record<string, unknown>>("getkontak").catch(() => ({}) as Record<string, unknown>),
+  ]);
+  const rekening = (Array.isArray(rek) ? rek : [])
+    .map((r) => {
+      const ikon = String(r.icon ?? "").match(/\/([a-z]+)\.(png|jpe?g|svg|webp)$/i)?.[1];
+      return {
+        bank: ikon ? `Bank ${ikon.toUpperCase()}` : String(r.nama_bank ?? ""),
+        noRek: String(r.no_rek ?? "").trim(),
+        atasNama: String(r.atas_nama ?? "").trim(),
+      };
+    })
+    .filter((r) => r.noRek);
+  return { rekening, email: String(kontak.email ?? "").trim() || "pohonasuh@warsi.or.id" };
+}
 
 type Invoice = {
   id: number;
@@ -77,6 +102,7 @@ export default async function MitraInvoicePage(props: PageProps<"/mitra/invoice/
     else uniqueTrees.set(t.idpohon, { tree: t, adopters: [t.nama ?? "—"], totalPrice: t.price ?? 0 });
   }
   const grouped = [...uniqueTrees.values()];
+  const { rekening, email } = await ambilRekeningKontak();
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10 print:max-w-none print:px-0 print:py-0">
@@ -95,7 +121,9 @@ export default async function MitraInvoicePage(props: PageProps<"/mitra/invoice/
             <img src="/images/logo_icon.png" alt="Pohon Asuh" loading="eager" width={56} height={56} className="h-14 w-14 shrink-0 rounded-full object-cover print:block" />
             <div>
               <h1 className="text-xl font-extrabold text-emerald-900">Pohon Asuh</h1>
-              <p className="text-[11px] text-zinc-500">Jalan Konservasi, Indonesia · info@pohonasuh.io</p>
+              <p className="max-w-md text-[11px] text-zinc-500">
+                {ALAMAT_KANTOR} · {email}
+              </p>
             </div>
           </div>
           <div className="text-right">
@@ -148,7 +176,15 @@ export default async function MitraInvoicePage(props: PageProps<"/mitra/invoice/
 
         <div className="mt-6 rounded-2xl border border-emerald-100 bg-emerald-50/40 p-4 dark:border-night-700">
           <p className="text-[11px] font-semibold uppercase text-zinc-500">Pembayaran via Transfer Bank</p>
-          <p className="mt-1 text-xs text-zinc-600">a.n. Pohon Asuh · Bank BRI · 0000-0000-0000-0000</p>
+          {rekening.length > 0 ? (
+            rekening.map((r) => (
+              <p key={r.noRek} className="mt-1 text-xs text-zinc-600">
+                {r.bank} · <span className="font-mono font-semibold text-zinc-800">{r.noRek}</span> · a.n. {r.atasNama}
+              </p>
+            ))
+          ) : (
+            <p className="mt-1 text-xs text-zinc-600">Hubungi admin untuk nomor rekening pembayaran.</p>
+          )}
           <p className="mt-1 text-xs text-zinc-600">Konfirmasi pembayaran ke admin setelah transfer.</p>
         </div>
 
