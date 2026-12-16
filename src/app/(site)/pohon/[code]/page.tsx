@@ -22,6 +22,26 @@ import AdoptPanel from "@/components/adopt-panel";
 import TreeHero from "@/components/tree-hero";
 import RiwayatFotoTagging from "@/components/riwayat-foto-tagging";
 
+// Beberapa pohon (mis. ATM0025a di Air Tenam) tersimpan di data_pohon tanpa
+// akhiran huruf karena kolom kodenya hanya 7 karakter — kodenya terpotong
+// jadi ganda (ATM0025). QR code & riwayat adopsinya tetap memakai kode
+// lengkap, jadi cari baris kembarannya lewat qrcode.
+async function cariPohonKodeTerpotong(kode: string): Promise<Record<string, unknown> | null> {
+  if (kode.length <= 7 || !/[a-z]$/i.test(kode)) return null;
+  const dasar = kode.slice(0, 7);
+  try {
+    const res = await apiGet<{ data?: Record<string, unknown>[] }>(
+      `pohonmapall?page=1&per_page=20&q=${encodeURIComponent(dasar)}`,
+    );
+    const row = (res.data ?? []).find(
+      (r) => String(r.qrcode ?? "").toLowerCase() === `${kode.toLowerCase()}.png`,
+    );
+    return row ? { ...row, idpohon: kode } : null;
+  } catch {
+    return null;
+  }
+}
+
 export default async function TreeDetailPage(props: PageProps<"/pohon/[code]">) {
   const { code } = await props.params;
   const session = await getSession();
@@ -30,11 +50,17 @@ export default async function TreeDetailPage(props: PageProps<"/pohon/[code]">) 
   let others: ApiTree[] = [];
   let galeri: string[] = [];
   let riwayat: ApiRiwayatPohon[] = [];
+  let kodeTerpotong = false;
   try {
-    const row = await apiPost<Record<string, unknown> | null>("pohonbykode", {
+    // pohonbykode membalas 404 (throw) untuk kode yang tak ada di data_pohon.
+    let row = await apiPost<Record<string, unknown> | null>("pohonbykode", {
       idpohon: decodeURIComponent(code),
-    });
-    if (row) tree = mapTree(row);
+    }).catch(() => null);
+    if (!row?.idpohon) {
+      row = await cariPohonKodeTerpotong(decodeURIComponent(code));
+      kodeTerpotong = !!row;
+    }
+    if (row?.idpohon) tree = mapTree(row);
     if (tree) {
       const rows = await apiPost<Record<string, unknown>[]>("pohonbydesa", {
         desa: tree.desa,
@@ -165,7 +191,9 @@ export default async function TreeDetailPage(props: PageProps<"/pohon/[code]">) 
             </div>
             <p className="mt-1 text-right text-xs text-zinc-500">{d.perYear}</p>
             <div className="mt-4">
-              {tree.status === "AVAILABLE" && !tree.frozen && !tree.reservedAdmin ? (
+              {/* Pohon berkode terpotong belum bisa dipesan online — checkout
+                  backend akan memakai kembarannya. Arahkan ke admin. */}
+              {tree.status === "AVAILABLE" && !tree.frozen && !tree.reservedAdmin && !kodeTerpotong ? (
                 <AdoptPanel
                   tree={{
                     code: tree.code,
@@ -178,7 +206,9 @@ export default async function TreeDetailPage(props: PageProps<"/pohon/[code]">) 
                 />
               ) : (
                 <p className="rounded-xl bg-zinc-50 px-4 py-3 text-center text-sm text-zinc-500">
-                  {tree.reservedAdmin
+                  {kodeTerpotong && tree.status === "AVAILABLE"
+                    ? d.unavailable
+                    : tree.reservedAdmin
                     ? statusLabel.reservedAdminNote
                     : tree.frozen
                       ? statusLabel.frozenNote
