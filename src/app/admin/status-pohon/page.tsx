@@ -17,7 +17,7 @@ export default async function StatusPohonPage(props: PageProps<"/admin/status-po
   const status = TAB_STATUS[ambil("status")] ? ambil("status") : "";
   const provinsi = ambil("provinsi");
   const desa = ambil("desa");
-  const tahun = /^\d{4}$/.test(ambil("tahun")) ? ambil("tahun") : "";
+  const tahunParam = /^\d{4}$/.test(ambil("tahun")) ? ambil("tahun") : "";
   const q = ambil("q");
   const page = Math.max(1, Number(ambil("page")) || 1);
   const perPage = Math.min(200, Math.max(5, Number(ambil("per")) || 50));
@@ -46,6 +46,11 @@ export default async function StatusPohonPage(props: PageProps<"/admin/status-po
     desa && (!provinsi || desaList.some((d) => d.name === desa && (d.provinsi?.trim() || "Lainnya") === provinsi))
       ? desa
       : "";
+
+  // Pilihan tahun mengikuti provinsi & lokasi terpilih (tiap lokasi mulai
+  // diadopsi di tahun berbeda); tahun di luar pilihan itu diabaikan.
+  const tahunOpsi = daftarTahun(saringPohon(pohon, { provinsi, desa: desaValid }));
+  const tahun = tahunOpsi.includes(tahunParam) ? tahunParam : "";
 
   const tersaring = saringPohon(pohon, { provinsi, desa: desaValid, tahun, q });
   const hitung = (k?: string) => (k ? tersaring.filter((t) => t.statusKey === k).length : tersaring.length);
@@ -79,7 +84,6 @@ export default async function StatusPohonPage(props: PageProps<"/admin/status-po
     .map((d) => ({ value: d.name, label: labelLokasi(d), provinsi: d.provinsi?.trim() || "Lainnya" }))
     .filter((l) => !provinsi || l.provinsi === provinsi)
     .sort((a, b) => a.provinsi.localeCompare(b.provinsi) || a.label.localeCompare(b.label));
-  const tahunOpsi = daftarTahun(pohon);
 
   const keterangan = [
     provinsi,
