@@ -177,7 +177,7 @@ export default function StatusPohonTable({
             value={tahun || "semua"}
             onChange={(e) => ubah({ tahun: e.target.value === "semua" ? null : e.target.value, page: null })}
             aria-label="Filter tahun adopsi/pesan"
-            title="Tahun adopsi (pohon diadopsi) / tahun pesan (pohon dipesan)"
+            title="Tahun adopsi (dari riwayat adopsi, termasuk adopsi lama yang sudah berakhir) / tahun pesan (pohon dipesan)"
             className={selectClass}
           >
             <option value="semua">Semua tahun</option>
@@ -238,7 +238,9 @@ export default function StatusPohonTable({
                 </tr>
               ) : (
                 rows.map((t, i) => {
-                  const st = tampilanStatusTree(t);
+                  // Filter tahun: baris = adopsi di tahun itu; status kini ditulis kecil bila berbeda.
+                  const st = t.statusSekarang ? tampilanStatusTree({ status: "ADOPTED" }) : tampilanStatusTree(t);
+                  const kini = t.statusSekarang ? tampilanStatusTree({ ...t, status: t.statusSekarang }) : null;
                   const orang =
                     t.status === "ADOPTED" ? t.pengasuh : t.reservedName || (t.status === "RESERVED" ? t.pengasuh : "");
                   const tgl =
@@ -271,6 +273,11 @@ export default function StatusPohonTable({
                       </td>
                       <td className="px-4 py-3">
                         <StatusBadge label={st.label} className={st.className} />
+                        {kini && kini.statusKey !== "ADOPTED" && (
+                          <span className="mt-1 block text-[11px] text-zinc-500 dark:text-zinc-400">
+                            Sekarang: {kini.label}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">{rupiah(t.priceIdr)}</td>
                       <td className="px-4 py-3">{orang && orang !== "-" && orang !== "0" ? orang : "—"}</td>

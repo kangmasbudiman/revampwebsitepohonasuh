@@ -13,8 +13,12 @@ export type PohonStatus = ApiTree & {
   tglPesan: string | null;
   tglAdopsi: string | null;
   statusKey: StatusKey;
-  /** Tahun acuan filter: tahun adopsi (diadopsi) / tahun pesan (dipesan). */
-  tahun: string | null;
+  /** Riwayat adopsi per tahun (data_adopsi) — adopsi terakhir di tahun itu. */
+  riwayat: Record<string, { tgl: string; pengasuh: string }>;
+  /** Diisi saat filter tahun: baris ini = adopsi di tahun itu; nilainya status pohon saat ini. */
+  statusSekarang?: ApiTree["status"];
+  /** Tahun pesan bila sedang dipesan. */
+  tahunPesan: string | null;
   lokasi: string; // nama tampilan lokasi
   lokasiNama: string; // nama desa (nilai dropdown lokasi)
   provinsi: string;
@@ -29,8 +33,32 @@ export const TAB_STATUS: Record<string, StatusKey> = {
 const PER_PAGE = 200;
 const TTL_MS = 5 * 60 * 1000;
 
-let cache: { at: number; rows: Record<string, unknown>[] } | null = null;
-let sedangAmbil: Promise<Record<string, unknown>[]> | null = null;
+type Mentah = Record<string, unknown>[];
+
+// Cache memori dengan TTL; data lama tetap disajikan sambil disegarkan.
+function buatCache(ambil: () => Promise<Mentah>): () => Promise<Mentah> {
+  let cache: { at: number; rows: Mentah } | null = null;
+  let sedangAmbil: Promise<Mentah> | null = null;
+  return async () => {
+    const umur = cache ? Date.now() - cache.at : Infinity;
+    if (cache && umur < TTL_MS) return cache.rows;
+    if (!sedangAmbil) {
+      sedangAmbil = ambil()
+        .then((rows) => {
+          cache = { at: Date.now(), rows };
+          return rows;
+        })
+        .finally(() => {
+          sedangAmbil = null;
+        });
+    }
+    if (cache) {
+      sedangAmbil.catch(() => {});
+      return cache.rows;
+    }
+    return sedangAmbil;
+  };
+}
 
 async function ambilSemuaMentah(): Promise<Record<string, unknown>[]> {
   const halaman = (p: number) =>
@@ -55,26 +83,13 @@ async function ambilSemuaMentah(): Promise<Record<string, unknown>[]> {
   return hasil.flat();
 }
 
-async function semuaMentah(): Promise<Record<string, unknown>[]> {
-  const umur = cache ? Date.now() - cache.at : Infinity;
-  if (cache && umur < TTL_MS) return cache.rows;
-  if (!sedangAmbil) {
-    sedangAmbil = ambilSemuaMentah()
-      .then((rows) => {
-        cache = { at: Date.now(), rows };
-        return rows;
-      })
-      .finally(() => {
-        sedangAmbil = null;
-      });
-  }
-  // Data lama masih ada → tampilkan dulu, segarkan di belakang.
-  if (cache) {
-    sedangAmbil.catch(() => {});
-    return cache.rows;
-  }
-  return sedangAmbil;
-}
+const semuaMentah = buatCache(ambilSemuaMentah);
+// Riwayat adopsi lengkap (data_adopsi, ±11 rb baris) — data_pohon.tgl_adopt
+// hanya menyimpan adopsi terakhir, jadi filter tahun memakai riwayat ini.
+const semuaRiwayat = buatCache(async () => {
+  const r = await apiGet<Mentah>("adopsilist");
+  return Array.isArray(r) ? r : [];
+});
 
 function tanggalValid(v: unknown): string | null {
   const s = String(v ?? "").trim();
@@ -93,38 +108,69 @@ function statusEfektif(r: Record<string, unknown>): StatusKey {
 }
 
 export async function ambilStatusPohon(): Promise<{ pohon: PohonStatus[]; desaList: ApiDesa[] }> {
-  const [mentah, desaList] = await Promise.all([
+  const [mentah, riwayatMentah, desaList] = await Promise.all([
     semuaMentah(),
+    semuaRiwayat().catch(() => [] as Mentah),
     apiGet<Record<string, unknown>[]>("getdesa")
       .then((r) => r.map(mapDesa))
       .catch(() => [] as ApiDesa[]),
   ]);
   const peta = petaLokasi(desaList);
+  const namaDesa = (v: string) => peta.get(kunciDesa(v))?.name ?? v;
+  const kunci = (desa: string, kode: string) => `${kunciDesa(namaDesa(desa))}|${kode.trim().toUpperCase()}`;
+
+  // Riwayat per pohon, dicocokkan lewat lokasi + kode. Kode saja tidak cukup:
+  // kode yang sama dipakai di beberapa desa (mis. A001 di Rantau Kermas & Simanau).
+  type Riwayat = PohonStatus["riwayat"];
+  const perKunci = new Map<string, Riwayat>();
+  for (const r of riwayatMentah) {
+    const tgl = tanggalValid(r.tgl_adopt);
+    const kode = String(r.idpohon ?? "").trim().toUpperCase();
+    if (!tgl || !kode) continue;
+    const k = kunci(String(r.desa ?? ""), kode);
+    const rw = perKunci.get(k) ?? {};
+    const y = tgl.slice(0, 4);
+    if (!rw[y] || rw[y].tgl < tgl) rw[y] = { tgl, pengasuh: String(r.donatur ?? r.nama ?? "").trim() };
+    perKunci.set(k, rw);
+  }
+
   const trees = mapTrees(mentah);
   const pohon = trees.map((t, i) => {
     const r = mentah[i];
     const statusKey = statusEfektif(r);
     const tglPesan = tanggalValid(r.tgl_pesan);
     const tglAdopsi = tanggalValid(r.tgl_adopt);
+    const pengasuh = String(r.pengasuh ?? "").trim();
     const d = peta.get(kunciDesa(t.desa));
+    const riwayat: Riwayat = { ...(perKunci.get(kunci(t.desa, t.code)) ?? {}) };
+    // Adopsi aktif yang belum tercatat di riwayat tetap dihitung.
+    if (statusKey === "ADOPTED" && tglAdopsi && !riwayat[tglAdopsi.slice(0, 4)]) {
+      riwayat[tglAdopsi.slice(0, 4)] = { tgl: tglAdopsi, pengasuh };
+    }
     return {
       ...t,
-      pengasuh: String(r.pengasuh ?? "").trim(),
+      pengasuh,
       tglPesan,
       tglAdopsi,
       statusKey,
-      tahun:
-        statusKey === "ADOPTED"
-          ? (tglAdopsi?.slice(0, 4) ?? null)
-          : statusKey === "RESERVED"
-            ? (tglPesan?.slice(0, 4) ?? null)
-            : null,
+      riwayat,
+      tahunPesan: statusKey === "RESERVED" ? (tglPesan?.slice(0, 4) ?? null) : null,
       lokasi: d ? labelLokasi(d) : t.desa,
       lokasiNama: d?.name ?? t.desa,
       provinsi: d?.provinsi?.trim() || "Lainnya",
     };
   });
   return { pohon, desaList };
+}
+
+/** Semua tahun yang punya adopsi (riwayat) atau pesanan aktif — terbaru dulu. */
+export function daftarTahun(pohon: PohonStatus[]): string[] {
+  const s = new Set<string>();
+  for (const t of pohon) {
+    for (const y of Object.keys(t.riwayat)) s.add(y);
+    if (t.tahunPesan) s.add(t.tahunPesan);
+  }
+  return [...s].sort().reverse();
 }
 
 export type FilterStatusPohon = {
@@ -135,16 +181,40 @@ export type FilterStatusPohon = {
 };
 
 // Filter selain status (status dipakai terpisah untuk kartu jumlah).
+// Dengan filter tahun: pohon yang pernah diadopsi pada tahun itu dihitung
+// "Diadopsi" (tanggal & pengasuh dari adopsi tahun itu, walau kini sudah
+// tersedia lagi), ditambah pohon yang sedang dipesan sejak tahun itu.
 export function saringPohon(pohon: PohonStatus[], f: FilterStatusPohon): PohonStatus[] {
   const needle = (f.q ?? "").trim().toLowerCase();
-  return pohon.filter(
-    (t) =>
-      (!f.provinsi || t.provinsi === f.provinsi) &&
-      (!f.desa || t.lokasiNama === f.desa) &&
-      (!f.tahun || t.tahun === f.tahun) &&
-      (!needle ||
-        t.code.toLowerCase().includes(needle) ||
-        t.localName.toLowerCase().includes(needle) ||
-        (t.species ?? "").toLowerCase().includes(needle)),
-  );
+  const hasil: PohonStatus[] = [];
+  for (const t of pohon) {
+    if (f.provinsi && t.provinsi !== f.provinsi) continue;
+    if (f.desa && t.lokasiNama !== f.desa) continue;
+    if (
+      needle &&
+      !t.code.toLowerCase().includes(needle) &&
+      !t.localName.toLowerCase().includes(needle) &&
+      !(t.species ?? "").toLowerCase().includes(needle)
+    ) {
+      continue;
+    }
+    if (!f.tahun) {
+      hasil.push(t);
+      continue;
+    }
+    const adopsi = t.riwayat[f.tahun];
+    if (adopsi) {
+      hasil.push({
+        ...t,
+        status: "ADOPTED",
+        statusKey: "ADOPTED",
+        statusSekarang: t.status,
+        tglAdopsi: adopsi.tgl,
+        pengasuh: adopsi.pengasuh || t.pengasuh,
+      });
+    } else if (t.tahunPesan === f.tahun) {
+      hasil.push(t);
+    }
+  }
+  return hasil;
 }

@@ -1,6 +1,6 @@
 import { requireAdminLevel } from "@/lib/guard";
 import { labelLokasi } from "@/lib/format";
-import { TAB_STATUS, ambilStatusPohon, saringPohon, type PohonStatus } from "@/lib/status-pohon";
+import { TAB_STATUS, ambilStatusPohon, daftarTahun, saringPohon } from "@/lib/status-pohon";
 import StatusPohonTable from "@/components/admin/status-pohon-table";
 import StatusPohonChart, { type TitikStatusLokasi } from "@/components/admin/status-pohon-chart";
 
@@ -79,7 +79,7 @@ export default async function StatusPohonPage(props: PageProps<"/admin/status-po
     .map((d) => ({ value: d.name, label: labelLokasi(d), provinsi: d.provinsi?.trim() || "Lainnya" }))
     .filter((l) => !provinsi || l.provinsi === provinsi)
     .sort((a, b) => a.provinsi.localeCompare(b.provinsi) || a.label.localeCompare(b.label));
-  const tahunOpsi = [...new Set(pohon.map((t: PohonStatus) => t.tahun).filter((y): y is string => !!y))].sort().reverse();
+  const tahunOpsi = daftarTahun(pohon);
 
   const keterangan = [
     provinsi,
