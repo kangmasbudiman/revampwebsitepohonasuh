@@ -44,7 +44,6 @@ export default function InvoiceDokumen(p: {
             <img src="/images/logo_icon.png" alt="Pohon Asuh" width={56} height={56} className="h-14 w-14 shrink-0 rounded-full object-cover" />
             <div className="min-w-0">
               <p className="text-xl font-extrabold leading-tight text-emerald-900">Pohon Asuh</p>
-              <p className="text-[11px] font-semibold text-emerald-700">Yayasan KKI Warsi</p>
               <p className="mt-1 max-w-md text-[10.5px] leading-snug text-zinc-500">{ALAMAT_KANTOR}</p>
               <p className="text-[10.5px] leading-snug text-zinc-500">{p.email}</p>
             </div>
@@ -129,7 +128,7 @@ export default function InvoiceDokumen(p: {
           </div>
 
           <p className="mt-8 border-t border-zinc-200 pt-3 text-center text-[10px] text-zinc-400">
-            Invoice ini diterbitkan oleh Pohon Asuh — Yayasan KKI Warsi. Terima kasih atas dukungan Anda dalam penghijauan bumi.
+            Invoice ini diterbitkan oleh Pohon Asuh. Terima kasih atas dukungan Anda dalam penghijauan bumi.
           </p>
         </div>
       </article>
