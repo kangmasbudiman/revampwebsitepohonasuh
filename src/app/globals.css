@@ -80,15 +80,12 @@ button:not(:disabled) {
 }
 
 /* --- Cetak papan taging (/admin/tagging/[id]/papan; rasio template
-     2382×1684 ≈ A4 lanskap) --- */
-@page papan {
-  size: A4 landscape;
-  margin: 0;
-}
+     2382×1684 ≈ A4 lanskap). Ukuran halaman (@page) dipasang oleh
+     komponen PapanTaging sendiri agar hanya berlaku di halaman papan. --- */
 @media print {
   .pa-papan-wrap {
-    page: papan;
     width: 297mm !important;
+    margin: 0 !important;
     max-width: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;

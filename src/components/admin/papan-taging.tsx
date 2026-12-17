@@ -249,6 +249,14 @@ export default function PapanTaging({
         </div>
       </div>
 
+      {/* Halaman cetak A4 lanskap tanpa margin. Sengaja @page tanpa nama
+          (hanya dirender di halaman papan): dialog print Chrome tidak selalu
+          memakai named page, sehingga papan tersusun di halaman potret lalu
+          diperkecil. */}
+      {chrome && (
+        <style>{`@media print { @page { size: A4 landscape; margin: 0; } }`}</style>
+      )}
+
       {chrome && (
         <div className="mt-4 flex flex-wrap items-center justify-center gap-3 print:hidden">
           <button
