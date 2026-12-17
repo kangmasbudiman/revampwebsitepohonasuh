@@ -3,14 +3,18 @@ import { apiPost, certUrl } from "@/lib/api";
 import { namaDesa } from "@/lib/format";
 import Link from "next/link";
 import { Download } from "lucide-react";
+import EditPengadopsiButton from "@/components/mitra/edit-pengadopsi-button";
 
 export const metadata = { title: "Sertifikat Mitra" };
 
 type AdopsiRow = Record<string, unknown>;
 type GroupedAdopsi = {
   key: string;
+  ids: number[];
   idpohon: string[];
   nama: string;
+  email: string;
+  terkunci: boolean;
   desa: string;
   tglAdopt: string;
   certnum: string;
@@ -31,14 +35,20 @@ export default async function MitraSertifikatPage() {
   const groups = new Map<string, GroupedAdopsi>();
   for (const r of adopsi) {
     const certnum = String(r.certnum ?? "").trim();
-    const nama = String(r.nama ?? "—");
+    // Nama di sertifikat: nama_sertifikat (revisi setelah tagging) menang.
+    const nama = String(r.nama_sertifikat || r.nama || "—");
+    const email = String(r.email ?? "").trim();
+    const id = Number(r.id);
     const desa = String(r.desa ?? "");
     const tglAdopt = String(r.tgl_adopt ?? "—");
     const key = certnum || `belum:${nama}|${desa}|${tglAdopt}`;
     const idpohon = String(r.idpohon ?? "").trim();
 
-    const g = groups.get(key) ?? { key, idpohon: [], nama, desa, tglAdopt, certnum };
+    const g = groups.get(key) ?? { key, ids: [], idpohon: [], nama, email, terkunci: false, desa, tglAdopt, certnum };
     if (idpohon) g.idpohon.push(idpohon);
+    if (Number.isInteger(id) && id > 0) g.ids.push(id);
+    if (Number(r.proses) >= 2) g.terkunci = true;
+    if (!g.email && email) g.email = email;
     groups.set(key, g);
   }
   const grouped = Array.from(groups.values());
@@ -47,7 +57,8 @@ export default async function MitraSertifikatPage() {
     <main className="mx-auto w-full px-6 py-8 lg:px-8">
       <h1 className="text-2xl font-bold text-emerald-950 dark:text-white">Sertifikat Mitra</h1>
       <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-        Daftar adopsi mitra Anda beserta sertifikat yang sudah terbit.
+        Daftar adopsi mitra Anda beserta sertifikat yang sudah terbit. Klik Edit untuk
+        memperbaiki nama atau email pengadopsi.
       </p>
 
       <div className="mt-6 hidden overflow-x-auto rounded-2xl border border-emerald-100 pa-card shadow-sm md:block dark:border-night-700">
@@ -75,13 +86,18 @@ export default async function MitraSertifikatPage() {
                     </div>
                   )}
                 </td>
-                <td className="px-3 py-3 align-top">{r.nama}</td>
+                <td className="px-3 py-3 align-top">
+                  <div>{r.nama}</div>
+                  {r.email && <div className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{r.email}</div>}
+                </td>
                 <td className="px-3 py-3 align-top text-zinc-500">{namaDesa(r.desa)}</td>
                 <td className="px-3 py-3 align-top text-zinc-500">{r.tglAdopt}</td>
                 <td className="px-3 py-3 align-top font-mono text-xs">{r.certnum || "—"}</td>
                 <td className="px-3 py-3 text-right align-top">
+                  <div className="flex flex-wrap justify-end gap-1.5">
+                  <EditPengadopsiButton ids={r.ids} idpohon={r.idpohon} nama={r.nama} email={r.email} certnum={r.certnum} terkunci={r.terkunci} />
                   {r.certnum ? (
-                    <div className="flex flex-wrap justify-end gap-1.5">
+                    <>
                       <Link
                         href={certUrl(r.certnum)}
                         target="_blank"
@@ -98,10 +114,11 @@ export default async function MitraSertifikatPage() {
                       >
                         <Download className="h-3.5 w-3.5" aria-hidden /> Download
                       </a>
-                    </div>
+                    </>
                   ) : (
-                    <span className="text-xs text-zinc-400">Belum terbit</span>
+                    <span className="self-center text-xs text-zinc-400">Belum terbit</span>
                   )}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -129,6 +146,7 @@ export default async function MitraSertifikatPage() {
             <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
               {[
                 ["Pengadopsi", r.nama],
+                ["Email", r.email || "—"],
                 ["Lokasi", namaDesa(r.desa)],
                 ["Tgl Adopt", r.tglAdopt],
                 ["Certnum", r.certnum || "—"],
@@ -140,6 +158,15 @@ export default async function MitraSertifikatPage() {
               ))}
             </dl>
             <div className="mt-4 flex flex-wrap gap-2">
+              <EditPengadopsiButton
+                ids={r.ids}
+                idpohon={r.idpohon}
+                nama={r.nama}
+                email={r.email}
+                certnum={r.certnum}
+                terkunci={r.terkunci}
+                className="inline-flex items-center justify-center gap-1 rounded-lg border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-50 dark:border-amber-500/30 dark:text-amber-300 dark:hover:bg-amber-500/10"
+              />
               {r.certnum ? (
                 <>
                   <Link

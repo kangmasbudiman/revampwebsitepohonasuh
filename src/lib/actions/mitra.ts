@@ -1147,3 +1147,61 @@ export async function verifikasiAdopsiMitraAction(formData: FormData) {
   revalidatePath("/admin/verifikasi-adopsi-mitra");
   redirect("/admin/verifikasi-adopsi-mitra?verified=1");
 }
+
+// Edit nama & email pengadopsi oleh akun mitra (halaman Sertifikat Mitra).
+// `ids` = baris data_adopsi satu sertifikat; backend memastikan semuanya
+// milik mitra akun ini dan memberi nomor sertifikat baru bila nama yang
+// diubah kini beda dari penerima lain bernomor sama.
+export type EditPengadopsiState = {
+  error?: string;
+  pesan?: string;
+  certnumBaru?: string | null;
+  ok?: boolean;
+};
+
+export async function editPengadopsiMitra(
+  _prev: EditPengadopsiState,
+  formData: FormData,
+): Promise<EditPengadopsiState> {
+  const session = await requireUser();
+  if (!session.mitraId) return { error: "Akun ini bukan akun mitra." };
+
+  const ids = String(formData.get("ids") ?? "")
+    .split(",")
+    .map((v) => Number(v.trim()))
+    .filter((v) => Number.isInteger(v) && v > 0);
+  const nama = String(formData.get("nama") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim();
+  if (ids.length === 0) return { error: "Data adopsi tidak ditemukan." };
+  if (!nama) return { error: "Nama pengadopsi wajib diisi." };
+  if (nama.length > 255) return { error: "Nama pengadopsi terlalu panjang." };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: "Format email tidak valid." };
+  }
+
+  try {
+    const res = await apiPostAny<{
+      value?: string | number;
+      pesan?: string;
+      certnum?: string;
+      certnum_baru?: boolean;
+    }>("mitraeditpengadopsi", {
+      idmember: session.userId,
+      ids: ids.join(","),
+      nama,
+      email,
+    });
+    if (Number(res.value) !== 200) {
+      return { error: res.pesan ?? "Gagal menyimpan data pengadopsi." };
+    }
+    revalidatePath("/mitra/sertifikat");
+    revalidatePath("/mitra/kirim-sertifikat");
+    return {
+      ok: true,
+      pesan: res.pesan ?? "Data pengadopsi berhasil diperbarui.",
+      certnumBaru: res.certnum_baru ? (res.certnum ?? null) : null,
+    };
+  } catch {
+    return { error: "Gagal menyimpan data pengadopsi. Coba lagi." };
+  }
+}
