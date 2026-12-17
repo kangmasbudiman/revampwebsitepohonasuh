@@ -254,7 +254,12 @@ export default function PapanTaging({
           memakai named page, sehingga papan tersusun di halaman potret lalu
           diperkecil. */}
       {chrome && (
-        <style>{`@media print { @page { size: A4 landscape; margin: 0; } }`}</style>
+        <style>{`@media print {
+  @page { size: A4 landscape; margin: 0; }
+  /* min-h-dvh shell dibulatkan sedikit di atas tinggi A4 → halaman kedua kosong. */
+  html, body, .pa-page, .pa-page > div { min-height: 0 !important; height: auto !important; padding-bottom: 0 !important; }
+  .pa-papan-wrap { max-height: 210mm; break-after: avoid; page-break-after: avoid; }
+}`}</style>
       )}
 
       {chrome && (
