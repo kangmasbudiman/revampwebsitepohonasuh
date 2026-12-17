@@ -32,7 +32,7 @@ export default async function AdminDesainTaggingPage(props: PageProps<"/admin/de
         <div>
           <h1 className="text-2xl font-bold text-emerald-950 dark:text-white">Desain Tagging Pengadopsi</h1>
           <p className="mt-1 max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-            Kelola desain papan tagging & sertifikat untuk pengadopsi biasa. Desain mitra/program
+            Kelola desain papan tagging untuk pengadopsi biasa. Desain mitra/program
             memiliki prioritas lebih tinggi dan tidak terpengaruh oleh halaman ini.
           </p>
         </div>
@@ -57,7 +57,7 @@ export default async function AdminDesainTaggingPage(props: PageProps<"/admin/de
             </div>
             <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
               {aktif
-                ? "Desain ini dipakai untuk papan tagging & sertifikat pengadopsi biasa."
+                ? "Desain ini dipakai untuk papan tagging pengadopsi biasa."
                 : "Belum ada desain aktif — sistem memakai template bawaan."}
             </p>
           </div>

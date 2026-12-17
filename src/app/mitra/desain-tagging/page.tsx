@@ -41,7 +41,7 @@ export default async function MitraDesainTaggingPage(props: PageProps<"/mitra/de
           <h1 className="text-2xl font-bold text-emerald-950 dark:text-white">Desain Tagging Program</h1>
           <p className="mt-1 max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
             Mitra: <strong className="font-semibold text-zinc-800 dark:text-zinc-200">{mitraName}</strong>. Unggah desain
-            banner/tagging per program yang akan dipakai saat menerbitkan sertifikat & papan tagging.
+            papan tagging per program yang dicetak dan ditempel di pohon. Desain sertifikat diatur terpisah di menu Desain Sertifikat.
           </p>
         </div>
       </div>

@@ -4,7 +4,7 @@ import { Fragment } from "react";
 import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Plus_Jakarta_Sans, Nunito, Barlow_Semi_Condensed } from "next/font/google";
-import { apiGet, mapMitra, mapProgramMitra, mapTaggingTemplate, mapTemplatesertifikatList, taggingTemplateUrl, type ApiTemplateSertifikat } from "@/lib/api";
+import { apiGet, mapTemplatesertifikatList, type ApiTemplateSertifikat } from "@/lib/api";
 import { getSession } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import { sebutanDesa } from "@/lib/format";
@@ -168,37 +168,6 @@ export default async function CertificatePage(props: PageProps<"/sertifikat/[...
     templates.find((tpl) => tpl.utama) ??
     null;
 
-  // Desain upload mitra dipakai sebagai latar sertifikat (program lebih
-  // spesifik dari mitra). Template standar papan tagging tidak dipakai di sini.
-  const TEMPLATE_PAPAN_STANDAR = "/images/papan-taging.png";
-  let taggingBackground: string | null = null;
-  try {
-    const mitraId = s.mitra_id ? Number(s.mitra_id) : 0;
-    if (mitraId) {
-      const programs = (await apiGet<Record<string, unknown>[]>(`programmitralist?mitra_id=${mitraId}`)).map(mapProgramMitra);
-      const program = programs.find((x) => x.id === Number(s.program_id));
-      if (program?.taggingTemplate && program.taggingTemplate !== TEMPLATE_PAPAN_STANDAR) {
-        taggingBackground = taggingTemplateUrl(program.taggingTemplate);
-      }
-      if (!taggingBackground) {
-        const mitras = (await apiGet<Record<string, unknown>[]>("mitralist")).map(mapMitra);
-        const mitra = mitras.find((x) => x.id === mitraId);
-        if (mitra?.taggingTemplate && mitra.taggingTemplate !== TEMPLATE_PAPAN_STANDAR) {
-          taggingBackground = taggingTemplateUrl(mitra.taggingTemplate);
-        }
-      }
-    }
-  } catch {
-    // fallback ke template bawaan
-  }
-  // Pengadopsi biasa: desain global yang diaktifkan admin.
-  try {
-    const aktif = await apiGet<Record<string, unknown> | null>("taggingtemplateaktif");
-    const globalDesign = aktif ? mapTaggingTemplate(aktif).imageUrl : null;
-    if (!taggingBackground && globalDesign) taggingBackground = globalDesign;
-  } catch {
-    // fallback ke template bawaan
-  }
   // Logo & ucapan mitra (harus sudah disetujui admin).
   let mitraDesign: { logo_url: string | null; nama_organisasi: string | null; ucapan: string | null } | null = null;
   try {
@@ -220,11 +189,10 @@ export default async function CertificatePage(props: PageProps<"/sertifikat/[...
     // fallback tanpa identitas mitra
   }
 
-  // Pilihan eksplisit (?tpl) tetap paling utama, lalu desain mitra, lalu
-  // template utama/bawaan.
-  const tplDiminta = templates.find((tpl) => tpl.id === tplParam) ?? null;
-  const backgroundSrc =
-    tplDiminta?.imageUrl ?? taggingBackground ?? terpilih?.imageUrl ?? "/images/sertifikat/bg.png";
+  // Latar sertifikat hanya dari template sertifikat: pilihan eksplisit (?tpl),
+  // lalu template utama, lalu bawaan. Desain tagging (papan) program/mitra/
+  // global sengaja TIDAK dipakai di sini — formatnya papan, bukan sertifikat.
+  const backgroundSrc = terpilih?.imageUrl ?? "/images/sertifikat/bg.png";
 
   const jml = Number(s.jml_pohon) || 1;
   const desaTampil = s.desa_label || s.desa || "";
