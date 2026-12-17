@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { apiGet, mapOrderRows, type ApiOrderRow } from "@/lib/api";
+import { apiGet, mapMitra, mapOrderRows, type ApiOrderRow } from "@/lib/api";
 import { requireAdminLevel } from "@/lib/guard";
 import { rupiah } from "@/lib/format";
 import SuccessPopup from "@/components/admin/success-popup";
@@ -12,8 +12,14 @@ export default async function VerificationListPage(props: PageProps<"/admin/veri
   const searchParams = await props.searchParams;
 
   let rows: ApiOrderRow[] = [];
+  const namaMitra = new Map<number, string>();
   try {
-    rows = mapOrderRows(await apiGet<Record<string, unknown>[]>("ordercustomer"));
+    const [orderRows, mitras] = await Promise.all([
+      apiGet<Record<string, unknown>[]>("ordercustomer"),
+      apiGet<Record<string, unknown>[]>("mitralist").catch(() => []),
+    ]);
+    rows = mapOrderRows(orderRows);
+    for (const m of mitras.map(mapMitra)) namaMitra.set(m.id, m.nama);
   } catch {
     // tampilkan daftar kosong di bawah
   }
@@ -21,7 +27,9 @@ export default async function VerificationListPage(props: PageProps<"/admin/veri
   // Satu order (confirmation) bisa berisi beberapa pohon — grup per confirmasiId.
   // Dua daftar: sudah upload bukti (menunggu verifikasi) dan belum (menunggu
   // pembayaran donor).
-  type OrderGroup = { rows: ApiOrderRow[]; nama: string; invoice: string; tanggal: string };
+  // Order mitra berisi banyak pengadopsi (nama per pohon) — yang ditampilkan
+  // adalah nama mitra pemesan, bukan pengadopsi baris pertama.
+  type OrderGroup = { rows: ApiOrderRow[]; nama: string; mitra: boolean; invoice: string; tanggal: string };
   const orders = new Map<number, OrderGroup>();
   const unpaid = new Map<number, OrderGroup>();
   for (const r of rows) {
@@ -29,7 +37,8 @@ export default async function VerificationListPage(props: PageProps<"/admin/veri
     const target = r.fotoBuktiUrl ? orders : unpaid;
     const o = target.get(r.confirmasiId) ?? {
       rows: [],
-      nama: r.nama,
+      nama: (r.mitraId && namaMitra.get(r.mitraId)) || r.nama,
+      mitra: Boolean(r.mitraId),
       invoice: r.invoice,
       tanggal: r.createdAt ?? r.tglAdopt ?? "",
     };
@@ -79,14 +88,14 @@ export default async function VerificationListPage(props: PageProps<"/admin/veri
               <div>
                 <p className="font-semibold text-emerald-950 dark:text-emerald-50">
                   {o.nama}
-                  {o.rows.every((r) => r.methode === "Mitra") && (
+                  {o.mitra && (
                     <span className="ml-2 inline-flex items-center rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-semibold text-teal-800">
                       Mitra
                     </span>
                   )}
                 </p>
                 <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                  {o.rows.length} pohon · {o.rows.map((r) => r.localName).join(", ")}
+                  {o.rows.length} pohon{o.mitra ? ` · ${new Set(o.rows.map((r) => r.nama.trim().toLowerCase())).size} pengadopsi` : ""} · {o.rows.map((r) => r.localName).join(", ")}
                 </p>
                 <p className="mt-0.5 text-xs text-zinc-400 dark:text-zinc-500">Invoice {o.invoice}</p>
               </div>
@@ -121,14 +130,14 @@ export default async function VerificationListPage(props: PageProps<"/admin/veri
               <div className="min-w-0">
                 <p className="font-semibold text-emerald-950 dark:text-emerald-50">
                   {o.nama}
-                  {o.rows.every((r) => r.methode === "Mitra") && (
+                  {o.mitra && (
                     <span className="ml-2 inline-flex items-center rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-semibold text-teal-800">
                       Mitra
                     </span>
                   )}
                 </p>
                 <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                  {o.rows.length} pohon · {o.rows.map((r) => r.localName).join(", ")}
+                  {o.rows.length} pohon{o.mitra ? ` · ${new Set(o.rows.map((r) => r.nama.trim().toLowerCase())).size} pengadopsi` : ""} · {o.rows.map((r) => r.localName).join(", ")}
                 </p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400 dark:text-zinc-500">
                   <span>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { apiGet, mapOrderRows, type ApiOrderRow } from "@/lib/api";
+import { apiGet, mapMitra, mapOrderRows, type ApiOrderRow } from "@/lib/api";
 import { requireAdminLevel } from "@/lib/guard";
 import { namaDesa, rupiah } from "@/lib/format";
 import VerifyPanel from "@/components/verify-panel";
@@ -32,7 +32,16 @@ export default async function VerificationDetailPage(
   const total = orderRows[0].total;
   const unique = Math.max(0, total - subtotal);
   const foto = orderRows[0].fotoBuktiUrl;
-  const nama = orderRows[0].nama;
+  // Order mitra: pemesan = mitra; nama per pohon adalah pengadopsinya.
+  const mitraId = orderRows[0].mitraId;
+  let namaMitra = "";
+  if (mitraId) {
+    try {
+      const m = (await apiGet<Record<string, unknown>[]>("mitralist")).map(mapMitra).find((x) => x.id === mitraId);
+      namaMitra = m?.nama ?? "";
+    } catch {}
+  }
+  const nama = namaMitra || orderRows[0].nama;
   const invoice = orderRows[0].invoice;
 
   return (
@@ -56,12 +65,20 @@ export default async function VerificationDetailPage(
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         <div className="space-y-4">
           <div className="rounded-2xl border border-emerald-100 dark:border-night-700 pa-card p-6 shadow-sm">
-            <h2 className="font-semibold pa-hgrad">Pengadopsi</h2>
+            <h2 className="font-semibold pa-hgrad">{mitraId ? "Pemesan (Mitra)" : "Pengadopsi"}</h2>
             <dl className="mt-3 space-y-2 text-sm">
               <div className="flex justify-between gap-4">
                 <dt className="text-zinc-500 dark:text-zinc-400">Nama</dt>
                 <dd className="font-medium text-zinc-800 dark:text-zinc-100">{nama}</dd>
               </div>
+              {mitraId && (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-zinc-500 dark:text-zinc-400">Pengadopsi</dt>
+                  <dd className="text-zinc-800 dark:text-zinc-100">
+                    {new Set(orderRows.map((r) => r.nama.trim().toLowerCase())).size} orang (lihat daftar pohon)
+                  </dd>
+                </div>
+              )}
               <div className="flex justify-between gap-4">
                 <dt className="text-zinc-500 dark:text-zinc-400">Invoice</dt>
                 <dd className="font-mono text-xs text-zinc-800 dark:text-zinc-100">{invoice}</dd>
@@ -82,6 +99,7 @@ export default async function VerificationDetailPage(
                 <div key={r.id} className="flex justify-between gap-4">
                   <dt className="text-zinc-600 dark:text-zinc-300">
                     {r.localName} <span className="text-zinc-400 dark:text-zinc-500">({r.idpohon})</span> · {namaDesa(r.desa)}
+                    {mitraId && r.nama && <span className="block text-xs text-zinc-500 dark:text-zinc-400">Pengadopsi: {r.nama}</span>}
                   </dt>
                   <dd className="whitespace-nowrap text-zinc-800 dark:text-zinc-100">{rupiah(r.price)}</dd>
                 </div>
