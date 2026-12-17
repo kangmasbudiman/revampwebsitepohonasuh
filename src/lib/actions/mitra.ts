@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireAdminLevel, requireUser } from "@/lib/guard";
-import { apiPost, apiPostForm } from "@/lib/api";
+import { apiGet, apiPost, apiPostAny, apiPostForm } from "@/lib/api";
 import { durasiDariTanggal } from "@/lib/format";
 import type { AdminState } from "@/lib/actions/admin";
 
@@ -483,18 +483,30 @@ export async function editProgramMitraSelf(_prev: AdminState, formData: FormData
 }
 
 export async function hapusProgramMitraSelf(formData: FormData) {
-  await requireUser();
+  const session = await requireUser();
   const id = Number(formData.get("id"));
   if (!id) redirect("/mitra/program");
+  const gagal = (pesan: string): never =>
+    redirect(`/mitra/program?error=${encodeURIComponent(pesan)}`);
 
   try {
-    const res = await apiPost<{ value?: string | number; pesan?: string }>("hapusprogrammitra", { id });
-    if (Number(res.value) !== 200) {
-      redirect(`/mitra/program?error=${encodeURIComponent(res.pesan ?? "Gagal menghapus program.")}`);
+    // Pastikan program milik mitra yang sedang login — endpoint hapus hanya
+    // menerima id, jadi tanpa cek ini mitra lain bisa menghapus program orang.
+    const info = await apiPost<{ value?: number; mitra?: { id: number } }>("mitramyinfo", { idmember: session.userId });
+    const mitraId = Number(info.value) === 200 ? Number(info.mitra?.id) : 0;
+    if (!mitraId) gagal("Akun ini bukan akun mitra.");
+    const milik = await apiGet<Record<string, unknown>[]>(`programmitralist?mitra_id=${mitraId}`);
+    if (!(Array.isArray(milik) ? milik : []).some((r) => Number(r.id) === id)) {
+      gagal("Program tidak ditemukan di daftar program Anda.");
     }
+
+    // apiPostAny: backend mengirim 404/409 dengan pesan di body — pesan itu
+    // yang ditampilkan (dulu tertelan jadi "Gagal menghapus program").
+    const res = await apiPostAny<{ value?: string | number; pesan?: string }>("hapusprogrammitra", { id });
+    if (Number(res.value) !== 200) gagal(res.pesan ?? "Gagal menghapus program.");
   } catch (e) {
     if (e instanceof Error && e.message.includes("NEXT_REDIRECT")) throw e;
-    redirect("/mitra/program?error=Gagal+menghapus+program");
+    gagal("Gagal menghapus program.");
   }
 
   revalidatePath("/mitra/program");
