@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdminLevel, requireUser } from "@/lib/guard";
 import { apiGet, apiPost, apiPostAny, apiPostForm } from "@/lib/api";
 import { durasiDariTanggal } from "@/lib/format";
+import { hapusDraftBerkas } from "@/lib/adopsi-draft";
 import type { AdminState } from "@/lib/actions/admin";
 
 export async function tambahMitra(formData: FormData) {
@@ -130,6 +131,8 @@ export async function inputAdopsiMitra(formData: FormData) {
           (res.errors ? `&detail=${encodeURIComponent(JSON.stringify(res.errors))}` : ""),
       );
     }
+    // Input berhasil → draft server untuk mitra ini tidak diperlukan lagi.
+    await hapusDraftBerkas("admin", mitraId);
     revalidatePath("/admin/adopsi");
     revalidatePath("/admin/adopsi-mitra");
     revalidatePath("/pohon");
@@ -1103,6 +1106,7 @@ export async function inputAdopsiMitraSelf(formData: FormData) {
     if (typeof res.invoice === "string" && res.invoice) {
       invoiceSlug = res.invoice.replace(/^#/, "").trim();
     }
+    if (session.mitraId) await hapusDraftBerkas("self", session.mitraId);
   } catch (e) {
     if (e instanceof Error && e.message.includes("NEXT_REDIRECT")) throw e;
     redirect("/mitra/adopsi?error=Gagal+input+adopsi");

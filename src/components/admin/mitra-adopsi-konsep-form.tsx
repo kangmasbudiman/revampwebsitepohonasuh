@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useRef } from "react";
 import { inputAdopsiMitra, inputAdopsiMitraSelf } from "@/lib/actions/mitra";
+import { ambilDraftAdopsi, hapusDraftAdopsi, simpanDraftAdopsi } from "@/lib/actions/adopsi-draft";
 import SubmitButton from "@/components/admin/submit-button";
 import { type ProgramTreeMini } from "@/components/program-adopsi-pohon-list";
 import { Trash2, Plus, Search, CheckCircle2, X } from "lucide-react";
@@ -47,35 +48,77 @@ export default function MitraAdopsiKonsepForm({
 
   const draftKey = `pa-adopsi-draft-${selfMode ? "self" : "admin"}-${mitraId}`;
 
-  // Draft disimpan di browser — otomatis dimuat ulang saat halaman dibuka.
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(draftKey);
-      if (!raw) return;
-      draftRestoredRef.current = true; // jangan hapus pilihan saat programId dipulihkan
-      const d = JSON.parse(raw) as {
-        mitraId?: number; programId?: number; adopters?: Adopter[];
-        chosen?: Record<string, string[]>; draft?: typeof draft; savedAt?: string;
-      };
-      if (d.mitraId) setMitraId(d.mitraId);
-      if (d.programId) setProgramId(d.programId);
-      if (Array.isArray(d.adopters)) setAdopters(d.adopters);
-      if (d.chosen && typeof d.chosen === "object") setChosen(d.chosen);
-      if (d.draft) setDraft(d.draft);
-      if (d.savedAt) setDraftSavedAt(d.savedAt);
-    } catch {}
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const modeDraft = selfMode ? "self" : "admin";
+  const fmtSaved = (ms: number, oleh?: string) =>
+    new Date(ms).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }) +
+    (oleh ? ` oleh ${oleh}` : "");
 
-  const simpanDraft = () => {
-    const savedAt = new Date().toLocaleString("id-ID");
-    localStorage.setItem(draftKey, JSON.stringify({ mitraId, programId, adopters, chosen, draft, savedAt }));
-    setDraftSavedAt(savedAt);
-    setDraftNotice("Draft berhasil disimpan");
+  // Draft disimpan di server (bisa dibuka dari perangkat mana pun). Dimuat
+  // saat halaman dibuka / mitra diganti (mode admin) — hanya bila form masih
+  // kosong agar isian yang sedang dikerjakan tidak tertimpa. Draft lama di
+  // localStorage (sebelum fitur server) dipakai sebagai cadangan sekali.
+  const isianRef = useRef({ adopters, chosen });
+  useEffect(() => {
+    isianRef.current = { adopters, chosen };
+  }, [adopters, chosen]);
+  useEffect(() => {
+    let batal = false;
+    (async () => {
+      const kosong = isianRef.current.adopters.length === 0 && Object.keys(isianRef.current.chosen).length === 0;
+      let d: {
+        programId?: number; adopters?: unknown[]; chosen?: Record<string, string[]>;
+        draft?: Record<string, unknown>; savedAt?: number | string; olehNama?: string;
+      } | null = null;
+      let dariBrowser = false;
+      try {
+        d = await ambilDraftAdopsi(modeDraft, mitraId);
+      } catch {}
+      if (!d) {
+        try {
+          const raw = localStorage.getItem(draftKey);
+          if (raw) { d = JSON.parse(raw); dariBrowser = true; }
+        } catch {}
+      }
+      if (batal) return;
+      if (!d) { setDraftSavedAt(null); return; }
+      setDraftSavedAt(
+        dariBrowser
+          ? `di browser ini${typeof d.savedAt === "string" ? ` (${d.savedAt})` : ""} — klik Simpan Draft agar tersimpan di server`
+          : typeof d.savedAt === "number" ? fmtSaved(d.savedAt, d.olehNama) : "—",
+      );
+      if (!kosong) return;
+      draftRestoredRef.current = true; // jangan hapus pilihan saat programId dipulihkan
+      if (d.programId) setProgramId(d.programId);
+      if (Array.isArray(d.adopters)) setAdopters(d.adopters as Adopter[]);
+      if (d.chosen && typeof d.chosen === "object") setChosen(d.chosen);
+      if (d.draft) setDraft({ nama: "", email: "", dur: 1, tgl_adopt: "", memo: "", ...(d.draft as Partial<typeof draft>) });
+    })();
+    return () => { batal = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mitraId]);
+
+  const [menyimpanDraft, setMenyimpanDraft] = useState(false);
+  const simpanDraft = async () => {
+    setMenyimpanDraft(true);
+    try {
+      const res = await simpanDraftAdopsi(modeDraft, mitraId, { programId, adopters, chosen, draft });
+      if (res.ok) {
+        try { localStorage.removeItem(draftKey); } catch {}
+        setDraftSavedAt(fmtSaved(res.savedAt));
+        setDraftNotice("Draft tersimpan di server");
+      } else {
+        setDraftNotice(`Gagal menyimpan draft: ${res.pesan}`);
+      }
+    } catch {
+      setDraftNotice("Gagal menyimpan draft — periksa koneksi Anda");
+    } finally {
+      setMenyimpanDraft(false);
+    }
   };
 
-  const hapusDraft = () => {
-    localStorage.removeItem(draftKey);
+  const hapusDraft = async () => {
+    try { await hapusDraftAdopsi(modeDraft, mitraId); } catch {}
+    try { localStorage.removeItem(draftKey); } catch {}
     setDraftSavedAt(null);
     setDraftNotice("Draft dihapus");
     // Refresh supaya seluruh state form ikut bersih (pohon, pengadopsi, program).
@@ -210,7 +253,9 @@ export default function MitraAdopsiKonsepForm({
       <form
         ref={formRef}
         action={formAction}
-        onSubmit={() => { if (typeof window !== "undefined") localStorage.removeItem(draftKey); }}
+        // Draft server dihapus oleh server action setelah input berhasil
+        // (bila gagal, draft tetap ada). Sisa draft lama di browser dibuang.
+        onSubmit={() => { try { localStorage.removeItem(draftKey); } catch {} }}
         encType="multipart/form-data"
         className="space-y-6"
       >
@@ -455,10 +500,10 @@ export default function MitraAdopsiKonsepForm({
         <div className="text-xs text-zinc-600 dark:text-zinc-300">
           <p className="font-semibold text-emerald-900 dark:text-emerald-200">{pilihanPohonCount} pohon · {adopters.length} pengadopsi</p>
           <p className="mt-0.5 text-[10px] text-zinc-400">
-            {draftSavedAt ? `Draft tersimpan: ${draftSavedAt}` : "Belum ada draft tersimpan"}
+            {draftSavedAt ? `Draft tersimpan ${draftSavedAt}` : "Belum ada draft tersimpan"}
           </p>
           {pilihanPohonCount > 0 && assignedCount === 0 && (
-            <p className="mt-0.5 text-[10px] font-semibold text-amber-700">Pohon belum ditugaskan — klik tombol "Diadopsi oleh" di baris pohon</p>
+            <p className="mt-0.5 text-[10px] font-semibold text-amber-700">Pohon belum ditugaskan — klik tombol &quot;Diadopsi oleh&quot; di baris pohon</p>
           )}
           <p className="mt-0.5 text-[10px] text-zinc-400">Final: data dikirim ke admin untuk diverifikasi.</p>
         </div>
@@ -466,9 +511,10 @@ export default function MitraAdopsiKonsepForm({
           <button
             type="button"
             onClick={simpanDraft}
-            className="rounded-xl border border-emerald-200 px-4 py-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-night-700 dark:text-emerald-300"
+            disabled={menyimpanDraft}
+            className="rounded-xl border border-emerald-200 px-4 py-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 disabled:cursor-wait disabled:opacity-60 dark:border-night-700 dark:text-emerald-300"
           >
-            Simpan Draft
+            {menyimpanDraft ? "Menyimpan…" : "Simpan Draft"}
           </button>
           {draftSavedAt && (
             <button
