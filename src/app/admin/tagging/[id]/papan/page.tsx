@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { requireAdmin } from "@/lib/guard";
-import { apiPost, apiGet, mapOrderRows, mapMitra, mapProgramMitra, mapTaggingTemplate, taggingTemplateUrl, type ApiOrderRow } from "@/lib/api";
+import { apiPost, mapOrderRows, type ApiOrderRow } from "@/lib/api";
+import { desainPapanOrders } from "@/lib/desain-papan";
 import { namaDesa, sebutanDesa } from "@/lib/format";
 import PapanTaging from "@/components/admin/papan-taging";
 
@@ -31,40 +32,8 @@ export default async function PapanTagingPage({
   const order = orders.find((o) => o.id === Number(id));
   if (!order) notFound();
 
-  const STANDAR = "/images/papan-taging.png";
-  let templateToUse: string | null = null;
-
-  // Desain global admin dipakai untuk pengadopsi biasa (tanpa mitra).
-  try {
-    const aktif = await apiGet<Record<string, unknown> | null>("taggingtemplateaktif");
-    const globalDesign = aktif ? mapTaggingTemplate(aktif).imageUrl : null;
-    if (!order.mitraId && globalDesign) templateToUse = globalDesign;
-  } catch {
-    // fallback desain standar
-  }
-
-  if (order.mitraId) {
-    try {
-      const mitras = (await apiGet<Record<string, unknown>[]>("mitralist")).map(mapMitra);
-      const m = mitras.find((x) => x.id === order.mitraId);
-      if (m?.taggingTemplate && m.taggingTemplate !== STANDAR) {
-        templateToUse = taggingTemplateUrl(m.taggingTemplate);
-      }
-    } catch {
-      // fallback desain standar
-    }
-  }
-  if (order.programId) {
-    try {
-      const programs = (await apiGet<Record<string, unknown>[]>(`programmitralist?mitra_id=${order.mitraId}`)).map(mapProgramMitra);
-      const p = programs.find((x) => x.id === order.programId);
-      if (p?.taggingTemplate && p.taggingTemplate !== STANDAR) {
-        templateToUse = taggingTemplateUrl(p.taggingTemplate);
-      }
-    } catch {
-      // fallback ke template mitra
-    }
-  }
+  // Desain sama dengan pilihan mitra/program (lihat lib/desain-papan).
+  const templateToUse = (await desainPapanOrders([order]))[order.id] ?? null;
 
   const lokasi = [
     order.desa && `${sebutanDesa(order.provinsi)} ${order.desaLabel || namaDesa(order.desa)}`,
@@ -117,7 +86,7 @@ export default async function PapanTagingPage({
       </div>
 
       <div className="mt-6 print:mt-0">
-        <PapanTaging order={order} backgroundUrl={taggingTemplateUrl(templateToUse) ?? undefined} />
+        <PapanTaging order={order} backgroundUrl={templateToUse ?? undefined} />
       </div>
     </main>
   );

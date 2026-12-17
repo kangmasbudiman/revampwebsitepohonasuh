@@ -23,7 +23,23 @@ const TINGGI = 1684;
 // Pohon yang sudah ditagging (punya foto / selesai) otomatis digugurkan
 // dari seleksi — termasuk seleksi basi yang diconteng sebelum foto
 // tagging diunggah.
-export default function PapanBatchBar({ taggedIds = [] }: { taggedIds?: number[] }) {
+// Capture html-to-image memuat ulang gambar via fetch — aset API
+// (rest.pohonasuh.io) tanpa header CORS gagal ikut terekam. Lewatkan ke
+// optimizer Next (/_next/image, satu origin) agar desain custom tetap tampil.
+function latarSamaOrigin(url?: string | null): string | undefined {
+  if (!url) return undefined;
+  if (url.startsWith("/")) return url;
+  return `/_next/image?url=${encodeURIComponent(url)}&w=3840&q=75`;
+}
+
+export default function PapanBatchBar({
+  taggedIds = [],
+  desain = {},
+}: {
+  taggedIds?: number[];
+  /** id order → URL latar papan custom (mitra/program/global); null = standar. */
+  desain?: Record<number, string | null>;
+}) {
   const sel = useSyncExternalStore(subscribePapan, papanSnapshot, papanSnapshot);
   const tagged = new Set(taggedIds);
   const list = [...sel.values()].filter((o) => !tagged.has(o.id));
@@ -93,7 +109,7 @@ export default function PapanBatchBar({ taggedIds = [] }: { taggedIds?: number[]
         style={{ left: "-10000px" }}
       >
         <div ref={boxRef} style={{ width: LEBAR, height: TINGGI }}>
-          {current && <PapanTaging order={current} chrome={false} />}
+          {current && <PapanTaging order={current} chrome={false} backgroundUrl={latarSamaOrigin(desain[current.id])} />}
         </div>
       </div>
 

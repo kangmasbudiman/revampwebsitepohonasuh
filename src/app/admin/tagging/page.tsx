@@ -11,6 +11,7 @@ import CancelProsesButton from "@/components/admin/cancel-proses-button";
 import PapanCheck from "@/components/admin/papan-check";
 import PapanCheckAll from "@/components/admin/papan-check-all";
 import PapanBatchBar from "@/components/admin/papan-batch-bar";
+import { desainPapanOrders } from "@/lib/desain-papan";
 import DesaFilter from "@/components/admin/desa-filter";
 import { updateOrderNote, accTagging, hapusFotoTagging } from "@/lib/actions/tagging";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
@@ -99,6 +100,9 @@ export default async function TaggingPage({
       }
     }),
   );
+
+  // Latar papan per order (desain custom mitra/program) untuk unduh massal.
+  const desainPapan = await desainPapanOrders(taggable).catch(() => ({}) as Record<number, string | null>);
 
   const countFor = (v: string) => dalamDesa.filter((o) => String(o.proses) === v).length;
 
@@ -466,7 +470,7 @@ export default async function TaggingPage({
         )}
       </div>
 
-      {filtered.length > 0 && <PapanBatchBar taggedIds={taggedIds} />}
+      {filtered.length > 0 && <PapanBatchBar taggedIds={taggedIds} desain={desainPapan} />}
     </main>
   );
 }
