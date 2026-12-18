@@ -12,6 +12,8 @@ type Row = {
   status: number;
   created_at: string;
   aksi?: string;
+  keterangan?: string | null;
+  oleh_admin?: boolean;
 };
 
 export default async function MitraAuditLogPage() {
@@ -28,7 +30,7 @@ export default async function MitraAuditLogPage() {
         <ShieldCheck className="h-7 w-7 text-emerald-600" aria-hidden /> Riwayat Aktivitas Saya
       </h1>
       <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-        Catatan aktivitas akun Anda (maksimal 100 aktivitas terakhir).
+        Catatan aktivitas akun Anda, termasuk koreksi data oleh admin (maksimal 100 aktivitas terakhir).
       </p>
 
       <div className="mt-6 overflow-x-auto rounded-2xl border border-emerald-100 pa-card shadow-sm dark:border-night-700">
@@ -44,7 +46,13 @@ export default async function MitraAuditLogPage() {
             {rows.map((r) => (
               <tr key={r.id} className="hover:bg-emerald-50/50 dark:hover:bg-night-800/40">
                 <td className="px-4 py-3 text-xs text-zinc-500 whitespace-nowrap">{waktuAudit(r.created_at)}</td>
-                <td className="px-4 py-3 font-medium text-zinc-800 dark:text-zinc-100">{r.aksi ?? "Melakukan aktivitas"}</td>
+                <td className="px-4 py-3 align-top">
+                  <div className="font-medium text-zinc-800 dark:text-zinc-100">
+                    {r.aksi ?? "Melakukan aktivitas"}
+                    {r.oleh_admin ? <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">oleh admin</span> : null}
+                  </div>
+                  {r.keterangan ? <p className="mt-1 max-w-2xl whitespace-pre-line text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">{r.keterangan}</p> : null}
+                </td>
                 <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${Number(r.status) < 400 ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>{r.status}</span></td>
               </tr>
             ))}
