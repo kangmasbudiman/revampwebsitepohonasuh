@@ -35,6 +35,7 @@ import {
   Newspaper,
   NotebookPen,
   Paperclip,
+  Receipt,
   Send,
   Settings,
   Share2,
@@ -68,6 +69,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Transaksi & Adopsi",
     items: [
       { href: "/admin/verifikasi", label: "Verifikasi Pembayaran", icon: BadgeCheck },
+      { href: "/admin/invoice", label: "Daftar Invoice", icon: Receipt },
+      { href: "/admin/persetujuan-hapus", label: "Persetujuan Hapus", icon: ClipboardCheck },
       { href: "/admin/verifikasi-dp", label: "Verifikasi DP", icon: BadgeDollarSign },
       { href: "/admin/adopsi", label: "Data Adopsi", icon: HeartHandshake },
       { href: "/admin/tagging", label: "Order Tagging", icon: Tag },
