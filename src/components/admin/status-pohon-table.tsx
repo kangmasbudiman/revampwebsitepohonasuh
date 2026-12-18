@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Download, RotateCcw, Search } from "lucide-react";
-import type { PohonStatus } from "@/lib/status-pohon";
+import { NAMA_BULAN, URUT_STATUS_POHON, tanggalAktivitas, type PohonStatus } from "@/lib/status-pohon";
 import { rupiah, tampilanStatusTree, tanggal } from "@/lib/format";
 import StatusBadge from "@/components/status-badge";
 import RowsPerPage from "@/components/admin/rows-per-page";
@@ -32,6 +32,11 @@ export default function StatusPohonTable({
   desa,
   tahun,
   q,
+  urut,
+  bulan,
+  pemilik,
+  harga,
+  hargaOpsi,
   provinsiOpsi,
   lokasiOpsi,
   tahunOpsi,
@@ -47,6 +52,11 @@ export default function StatusPohonTable({
   desa: string;
   tahun: string;
   q: string;
+  urut: string;
+  bulan: string;
+  pemilik: string;
+  harga: string;
+  hargaOpsi: number[];
   provinsiOpsi: string[];
   lokasiOpsi: { value: string; label: string; provinsi: string }[];
   tahunOpsi: string[];
@@ -78,10 +88,19 @@ export default function StatusPohonTable({
   }, [qKetik, q, ubah]);
 
   const totalPages = Math.max(1, Math.ceil(total / perPage));
-  const adaFilter = q !== "" || desa !== "" || status !== "" || provinsi !== "" || tahun !== "";
+  const adaFilter =
+    q !== "" ||
+    desa !== "" ||
+    status !== "" ||
+    provinsi !== "" ||
+    tahun !== "" ||
+    bulan !== "" ||
+    pemilik !== "" ||
+    harga !== "" ||
+    urut !== "terbaru";
   const provinsiGrup = [...new Set(lokasiOpsi.map((l) => l.provinsi))];
   const csvHref = `/api/admin/status-pohon-csv?${new URLSearchParams(
-    Object.entries({ q, provinsi, desa, tahun, status }).filter(([, v]) => v !== ""),
+    Object.entries({ q, provinsi, desa, tahun, bulan, status, pemilik, harga, urut: urut === "terbaru" ? "" : urut }).filter(([, v]) => v !== ""),
   ).toString()}`;
 
   return (
@@ -124,7 +143,7 @@ export default function StatusPohonTable({
               value={qKetik}
               onChange={(e) => setQKetik(e.target.value)}
               aria-label="Cari pohon"
-              placeholder="Cari kode / nama lokal / spesies…"
+              placeholder="Cari kode / nama pohon / pengasuh…"
               className="w-64 rounded-xl border border-zinc-200 bg-white py-2 pr-3 pl-9 text-sm text-zinc-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:border-night-700 dark:bg-night-950 dark:text-zinc-100 dark:focus:border-emerald-400 dark:focus:ring-emerald-900/40"
             />
           </div>
@@ -175,7 +194,9 @@ export default function StatusPohonTable({
           </select>
           <select
             value={tahun || "semua"}
-            onChange={(e) => ubah({ tahun: e.target.value === "semua" ? null : e.target.value, page: null })}
+            onChange={(e) =>
+              ubah({ tahun: e.target.value === "semua" ? null : e.target.value, bulan: null, page: null })
+            }
             aria-label="Filter tahun adopsi/pesan"
             title="Tahun adopsi (dari riwayat adopsi, termasuk adopsi lama yang sudah berakhir) / tahun pesan (pohon dipesan)"
             className={selectClass}
@@ -187,12 +208,73 @@ export default function StatusPohonTable({
               </option>
             ))}
           </select>
+          <select
+            value={bulan || "semua"}
+            disabled={!tahun}
+            onChange={(e) => ubah({ bulan: e.target.value === "semua" ? null : e.target.value, page: null })}
+            aria-label="Filter bulan adopsi/pesan"
+            title={tahun ? "Bulan adopsi / pesan" : "Pilih tahun dulu untuk memfilter per bulan"}
+            className={`${selectClass} disabled:opacity-50`}
+          >
+            <option value="semua">Semua bulan</option>
+            {NAMA_BULAN.map((b, i) => (
+              <option key={b} value={String(i + 1).padStart(2, "0")}>
+                {b}
+              </option>
+            ))}
+          </select>
+          <select
+            value={pemilik || "semua"}
+            onChange={(e) => ubah({ pemilik: e.target.value === "semua" ? null : e.target.value, page: null })}
+            aria-label="Filter pemilik"
+            className={selectClass}
+          >
+            <option value="semua">Mitra & individu</option>
+            <option value="mitra">Mitra</option>
+            <option value="individu">Individu</option>
+          </select>
+          <select
+            value={harga || "semua"}
+            onChange={(e) => ubah({ harga: e.target.value === "semua" ? null : e.target.value, page: null })}
+            aria-label="Filter harga"
+            className={selectClass}
+          >
+            <option value="semua">Semua harga</option>
+            {hargaOpsi.map((h) => (
+              <option key={h} value={String(h)}>
+                {rupiah(h)}
+              </option>
+            ))}
+          </select>
+          <select
+            value={urut}
+            onChange={(e) => ubah({ urut: e.target.value === "terbaru" ? null : e.target.value, page: null })}
+            aria-label="Urutkan"
+            className={selectClass}
+          >
+            {Object.entries(URUT_STATUS_POHON).map(([v, l]) => (
+              <option key={v} value={v}>
+                Urut: {l}
+              </option>
+            ))}
+          </select>
           {adaFilter && (
             <button
               type="button"
               onClick={() => {
                 setQKetik("");
-                ubah({ q: null, provinsi: null, desa: null, tahun: null, status: null, page: null });
+                ubah({
+                  q: null,
+                  provinsi: null,
+                  desa: null,
+                  tahun: null,
+                  bulan: null,
+                  status: null,
+                  pemilik: null,
+                  harga: null,
+                  urut: null,
+                  page: null,
+                });
               }}
               className="inline-flex items-center gap-1 rounded-xl border border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 dark:border-night-700 dark:text-zinc-300 dark:hover:bg-night-800"
             >
@@ -243,12 +325,12 @@ export default function StatusPohonTable({
                   const kini = t.statusSekarang ? tampilanStatusTree({ ...t, status: t.statusSekarang }) : null;
                   const orang =
                     t.status === "ADOPTED" ? t.pengasuh : t.reservedName || (t.status === "RESERVED" ? t.pengasuh : "");
-                  const tgl =
-                    t.status === "ADOPTED" && t.tglAdopsi
-                      ? `Diadopsi ${tanggal(t.tglAdopsi)}`
-                      : t.status === "RESERVED" && t.tglPesan
-                        ? `Dipesan ${tanggal(t.tglPesan)}`
-                        : "";
+                  const tglAkt = tanggalAktivitas(t);
+                  const tgl = !tglAkt
+                    ? ""
+                    : t.status === "ADOPTED" && tglAkt === t.tglAdopsi
+                      ? `Diadopsi ${tanggal(tglAkt)}`
+                      : `Dipesan ${tanggal(tglAkt)}`;
                   return (
                     <tr
                       key={t.id}

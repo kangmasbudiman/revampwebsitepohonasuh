@@ -1,6 +1,14 @@
 import { requireAdminLevel } from "@/lib/guard";
 import { labelLokasi } from "@/lib/format";
-import { TAB_STATUS, ambilStatusPohon, daftarTahun, saringPohon } from "@/lib/status-pohon";
+import {
+  NAMA_BULAN,
+  TAB_STATUS,
+  URUT_STATUS_POHON,
+  ambilStatusPohon,
+  daftarTahun,
+  saringPohon,
+  urutkanPohon,
+} from "@/lib/status-pohon";
 import StatusPohonTable from "@/components/admin/status-pohon-table";
 import StatusPohonChart, { type TitikStatusLokasi } from "@/components/admin/status-pohon-chart";
 
@@ -19,6 +27,9 @@ export default async function StatusPohonPage(props: PageProps<"/admin/status-po
   const desa = ambil("desa");
   const tahunParam = /^\d{4}$/.test(ambil("tahun")) ? ambil("tahun") : "";
   const q = ambil("q");
+  const urut = URUT_STATUS_POHON[ambil("urut")] ? ambil("urut") : "terbaru";
+  const pemilik = ["mitra", "individu"].includes(ambil("pemilik")) ? ambil("pemilik") : "";
+  const hargaParam = /^\d+$/.test(ambil("harga")) ? ambil("harga") : "";
   const page = Math.max(1, Number(ambil("page")) || 1);
   const perPage = Math.min(200, Math.max(5, Number(ambil("per")) || 50));
 
@@ -52,7 +63,14 @@ export default async function StatusPohonPage(props: PageProps<"/admin/status-po
   const tahunOpsi = daftarTahun(saringPohon(pohon, { provinsi, desa: desaValid }));
   const tahun = tahunOpsi.includes(tahunParam) ? tahunParam : "";
 
-  const tersaring = saringPohon(pohon, { provinsi, desa: desaValid, tahun, q });
+  // Bulan hanya berlaku bila tahun dipilih.
+  const bulan = tahun && /^(0[1-9]|1[0-2])$/.test(ambil("bulan")) ? ambil("bulan") : "";
+  const hargaOpsi = [
+    ...new Set(saringPohon(pohon, { provinsi, desa: desaValid }).map((t) => t.priceIdr).filter((h) => h > 0)),
+  ].sort((a, b) => a - b);
+  const harga = hargaOpsi.includes(Number(hargaParam)) ? hargaParam : "";
+
+  const tersaring = saringPohon(pohon, { provinsi, desa: desaValid, tahun, q, bulan, pemilik, harga });
   const hitung = (k?: string) => (k ? tersaring.filter((t) => t.statusKey === k).length : tersaring.length);
   const jumlah = {
     semua: hitung(),
@@ -62,11 +80,11 @@ export default async function StatusPohonPage(props: PageProps<"/admin/status-po
   };
 
   const barisStatus = status ? tersaring.filter((t) => t.statusKey === TAB_STATUS[status]) : tersaring;
-  const urut = [...barisStatus].sort((a, b) => a.code.localeCompare(b.code, "id", { numeric: true }));
-  const total = urut.length;
+  const terurut = urutkanPohon(barisStatus, urut);
+  const total = terurut.length;
   const totalPages = Math.max(1, Math.ceil(total / perPage));
   const hal = Math.min(page, totalPages);
-  const rows = urut.slice((hal - 1) * perPage, hal * perPage);
+  const rows = terurut.slice((hal - 1) * perPage, hal * perPage);
 
   // Grafik mengikuti filter provinsi, lokasi, tahun & pencarian.
   const perLokasi = new Map<string, TitikStatusLokasi>();
@@ -88,7 +106,9 @@ export default async function StatusPohonPage(props: PageProps<"/admin/status-po
   const keterangan = [
     provinsi,
     lokasiOpsi.find((l) => l.value === desaValid)?.label,
-    tahun && `Tahun ${tahun}`,
+    tahun && (bulan ? `${NAMA_BULAN[Number(bulan) - 1]} ${tahun}` : `Tahun ${tahun}`),
+    pemilik === "mitra" ? "Mitra" : pemilik === "individu" ? "Individu" : "",
+    harga && `Rp ${Number(harga).toLocaleString("id-ID")}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -98,7 +118,7 @@ export default async function StatusPohonPage(props: PageProps<"/admin/status-po
       <h1 className="text-xl font-bold pa-hgrad">Status Pohon</h1>
       <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
         Pantau seluruh pohon berdasarkan status: diadopsi, tersedia, dan dipesan. Filter per
-        provinsi, lokasi, dan tahun adopsi/pesan, cari, lalu ekspor ke CSV.
+        provinsi, lokasi, tahun/bulan, pemilik, dan harga, urutkan (default: terbaru diadopsi), cari, lalu ekspor ke CSV.
       </p>
 
       <StatusPohonChart data={[...perLokasi.values()]} keterangan={keterangan || "Semua data"} />
@@ -113,6 +133,11 @@ export default async function StatusPohonPage(props: PageProps<"/admin/status-po
         desa={desaValid}
         tahun={tahun}
         q={q}
+        urut={urut}
+        bulan={bulan}
+        pemilik={pemilik}
+        harga={harga}
+        hargaOpsi={hargaOpsi}
         provinsiOpsi={provinsiOpsi}
         lokasiOpsi={lokasiOpsi}
         tahunOpsi={tahunOpsi}

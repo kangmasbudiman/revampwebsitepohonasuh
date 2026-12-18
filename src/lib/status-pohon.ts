@@ -178,13 +178,70 @@ export type FilterStatusPohon = {
   desa?: string; // nama desa
   tahun?: string;
   q?: string;
+  bulan?: string; // "01".."12" — bulan tanggal adopsi/pesan (dipakai bersama tahun)
+  pemilik?: string; // "mitra" | "individu"
+  harga?: string; // harga persis (rupiah)
 };
+
+export const URUT_STATUS_POHON: Record<string, string> = {
+  terbaru: "Terbaru diadopsi/dipesan",
+  terlama: "Terlama diadopsi/dipesan",
+  kode: "Kode pohon (A–Z)",
+  "harga-tinggi": "Harga tertinggi",
+  "harga-rendah": "Harga terendah",
+};
+
+export const NAMA_BULAN = [
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+];
+
+/** Tanggal yang ditampilkan di kolom Tanggal: adopsi (diadopsi) atau pesan (dipesan). */
+export function tanggalAktivitas(t: PohonStatus): string | null {
+  if (t.statusKey === "AVAILABLE") return null;
+  if (t.status === "ADOPTED" && t.tglAdopsi) return t.tglAdopsi;
+  // Dipesan / dipesan mitra / dipesan admin: tanggal pesan.
+  return t.tglPesan ?? t.tglAdopsi;
+}
+
+// Default: terbaru diadopsi/dipesan di atas; pohon tanpa tanggal (tersedia)
+// selalu di bawah, diurutkan per kode.
+export function urutkanPohon(rows: PohonStatus[], urut: string): PohonStatus[] {
+  const kode = (a: PohonStatus, b: PohonStatus) => a.code.localeCompare(b.code, "id", { numeric: true });
+  const salinan = [...rows];
+  if (urut === "kode") return salinan.sort(kode);
+  if (urut === "harga-tinggi") return salinan.sort((a, b) => b.priceIdr - a.priceIdr || kode(a, b));
+  if (urut === "harga-rendah") return salinan.sort((a, b) => a.priceIdr - b.priceIdr || kode(a, b));
+  const arah = urut === "terlama" ? 1 : -1;
+  return salinan.sort((a, b) => {
+    const ta = tanggalAktivitas(a);
+    const tb = tanggalAktivitas(b);
+    if (ta && tb && ta !== tb) return ta < tb ? -arah : arah;
+    if (ta && !tb) return -1;
+    if (!ta && tb) return 1;
+    return kode(a, b);
+  });
+}
 
 // Filter selain status (status dipakai terpisah untuk kartu jumlah).
 // Dengan filter tahun: pohon yang pernah diadopsi pada tahun itu dihitung
 // "Diadopsi" (tanggal & pengasuh dari adopsi tahun itu, walau kini sudah
 // tersedia lagi), ditambah pohon yang sedang dipesan sejak tahun itu.
 export function saringPohon(pohon: PohonStatus[], f: FilterStatusPohon): PohonStatus[] {
+  const dasar = saringDasar(pohon, f);
+  const harga = Number(f.harga) || 0;
+  const bulan = f.tahun && /^(0[1-9]|1[0-2])$/.test(f.bulan ?? "") ? `${f.tahun}-${f.bulan}` : "";
+  if (!harga && !bulan && !f.pemilik) return dasar;
+  return dasar.filter((t) => {
+    if (harga && t.priceIdr !== harga) return false;
+    if (f.pemilik === "mitra" && t.mitraId == null) return false;
+    if (f.pemilik === "individu" && t.mitraId != null) return false;
+    if (bulan && !(tanggalAktivitas(t) ?? "").startsWith(bulan)) return false;
+    return true;
+  });
+}
+
+function saringDasar(pohon: PohonStatus[], f: FilterStatusPohon): PohonStatus[] {
   const needle = (f.q ?? "").trim().toLowerCase();
   const hasil: PohonStatus[] = [];
   for (const t of pohon) {
@@ -194,7 +251,10 @@ export function saringPohon(pohon: PohonStatus[], f: FilterStatusPohon): PohonSt
       needle &&
       !t.code.toLowerCase().includes(needle) &&
       !t.localName.toLowerCase().includes(needle) &&
-      !(t.species ?? "").toLowerCase().includes(needle)
+      !(t.species ?? "").toLowerCase().includes(needle) &&
+      !t.pengasuh.toLowerCase().includes(needle) &&
+      !(t.reservedName ?? "").toLowerCase().includes(needle) &&
+      !Object.values(t.riwayat).some((r) => r.pengasuh.toLowerCase().includes(needle))
     ) {
       continue;
     }
