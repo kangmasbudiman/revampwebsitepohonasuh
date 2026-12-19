@@ -3,6 +3,7 @@ import { ClipboardCheck, Receipt, SearchX } from "lucide-react";
 import { apiGet } from "@/lib/api";
 import { requireAdminLevel } from "@/lib/guard";
 import { rupiah, waktuAudit } from "@/lib/format";
+import InvoicePdfButton from "@/components/admin/invoice-pdf-button";
 
 export const metadata = { title: "Admin — Daftar Invoice" };
 
@@ -158,9 +159,12 @@ export default async function AdminInvoiceListPage(props: PageProps<"/admin/invo
                         {r.pengajuan_id && <span className="ml-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">Diajukan hapus</span>}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <Link href={`/admin/invoice/${encodeURIComponent(r.invoice.replace(/^#/, ""))}`} className="rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-night-700 dark:text-emerald-300">
-                          Detail
-                        </Link>
+                        <div className="flex items-start justify-end gap-2">
+                          {r.confirmation !== "cancel" && <InvoicePdfButton invoice={r.invoice} lunas={r.confirmation === "yes"} />}
+                          <Link href={`/admin/invoice/${encodeURIComponent(r.invoice.replace(/^#/, ""))}`} className="rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-night-700 dark:text-emerald-300">
+                            Detail
+                          </Link>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -173,11 +177,8 @@ export default async function AdminInvoiceListPage(props: PageProps<"/admin/invo
             {rows.map((r) => {
               const st = statusBayar(r.confirmation);
               return (
-                <Link
-                  key={r.id}
-                  href={`/admin/invoice/${encodeURIComponent(r.invoice.replace(/^#/, ""))}`}
-                  className="rounded-2xl border border-emerald-100 pa-card p-4 shadow-sm dark:border-night-700"
-                >
+                <div key={r.id} className="rounded-2xl border border-emerald-100 pa-card p-4 shadow-sm dark:border-night-700">
+                <Link href={`/admin/invoice/${encodeURIComponent(r.invoice.replace(/^#/, ""))}`} className="block">
                   <div className="flex items-start justify-between gap-2">
                     <span className="font-mono text-xs font-semibold">{r.invoice}</span>
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${st.cls}`}>{st.label}</span>
@@ -192,6 +193,13 @@ export default async function AdminInvoiceListPage(props: PageProps<"/admin/invo
                     {r.pengajuan_id && <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">Diajukan hapus</span>}
                   </div>
                 </Link>
+                <div className="mt-3 flex items-start justify-end gap-2 border-t border-emerald-50 pt-3 dark:border-night-800">
+                  {r.confirmation !== "cancel" && <InvoicePdfButton invoice={r.invoice} lunas={r.confirmation === "yes"} />}
+                  <Link href={`/admin/invoice/${encodeURIComponent(r.invoice.replace(/^#/, ""))}`} className="rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-night-700 dark:text-emerald-300">
+                    Detail
+                  </Link>
+                </div>
+                </div>
               );
             })}
           </div>

@@ -7,6 +7,7 @@ import { namaDesa, rupiah, waktuAudit } from "@/lib/format";
 import { ajukanHapusInvoice, batalkanPengajuanHapus } from "@/lib/actions/hapus-invoice";
 import SuccessPopup from "@/components/admin/success-popup";
 import ConfirmSubmit from "@/components/admin/confirm-submit";
+import InvoicePdfButton from "@/components/admin/invoice-pdf-button";
 import { STATUS_PENGAJUAN } from "@/lib/status-pengajuan";
 
 export const metadata = { title: "Admin — Detail Invoice" };
@@ -88,7 +89,10 @@ export default async function AdminInvoiceDetailPage(props: PageProps<"/admin/in
         </SuccessPopup>
       )}
 
-      <h1 className="mt-4 text-2xl font-bold pa-hgrad">Invoice #{kode}</h1>
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+        <h1 className="text-2xl font-bold pa-hgrad">Invoice #{kode}</h1>
+        {data && statusConf !== "cancel" && <InvoicePdfButton invoice={kode} lunas={statusConf === "yes"} besar />}
+      </div>
 
       {!data ? (
         <p className="mt-4 rounded-xl border border-dashed border-zinc-300 px-4 py-6 text-sm text-zinc-500 dark:border-night-700">
