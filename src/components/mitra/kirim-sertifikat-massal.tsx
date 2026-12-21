@@ -196,7 +196,7 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
     masalah.push(`Maksimal ${MAKS_HARIAN} email per hari — kurangi pilihan menjadi ${MAKS_HARIAN} penerima.`);
   }
 
-  const contoh = dipilih[0] ?? penerima[0];
+  const contoh = dipilih[0];
   const contohPesan = contoh ? pesanUntuk(contoh.certnum) : "";
   const contohKhusus = contoh ? baris[contoh.certnum]?.pesanKhusus !== null : false;
   // Panjang terpanjang pesan bersama setelah nama diisi (penerima yang memakainya).
@@ -205,6 +205,7 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
     0,
   );
   const jumlahKhusus = dipilih.filter((p) => baris[p.certnum].pesanKhusus !== null).length;
+  const semuaKhusus = dipilih.length > 0 && jumlahKhusus === dipilih.length;
 
   const kirimSemua = async () => {
     setKonfirmasi(false);
@@ -256,9 +257,61 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
   }
 
   return (
-    <div className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-      {/* Daftar penerima */}
+    <div className="mt-6 space-y-5">
+      {/* 1. Pesan untuk semua penerima */}
+      <section className="rounded-2xl border border-emerald-100 pa-card p-4 shadow-sm sm:p-5 dark:border-night-700">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label htmlFor="pesan-massal" className="flex items-center gap-2 font-semibold text-zinc-800 dark:text-zinc-100">
+            <Langkah n={1} /> Pesan untuk semua penerima
+          </label>
+          <button
+            type="button"
+            onClick={sisipkanNama}
+            disabled={berjalan}
+            className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:bg-night-800 dark:text-emerald-300"
+          >
+            <UserRound className="h-3.5 w-3.5" aria-hidden /> Sisipkan nama
+          </button>
+        </div>
+        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+          Ditulis sekali, dikirim ke semua penerima yang dipilih. Ketik{" "}
+          <code className="rounded bg-zinc-100 px-1 dark:bg-night-800">{TOKEN}</code> (atau klik{" "}
+          <em>Sisipkan nama</em>) agar tiap email menyebut nama pengadopsinya. Butuh pesan berbeda untuk orang
+          tertentu? Klik <em>Tulis pesan khusus</em> di baris orang tersebut.
+        </p>
+        {semuaKhusus && (
+          <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 dark:bg-night-800 dark:text-emerald-200">
+            Tidak dipakai — semua penerima terpilih memakai pesan khusus. Boleh dikosongkan.
+          </p>
+        )}
+        <textarea
+          id="pesan-massal"
+          ref={pesanRef}
+          value={template}
+          onChange={(e) => setTemplate(e.target.value)}
+          disabled={berjalan}
+          rows={3}
+          placeholder={"Contoh: Halo {nama}, terima kasih telah menjadi bagian dari program kami. Pohon Anda kini tumbuh di hutan desa…"}
+          className={`mt-2 ${inputCls} py-2 ${semuaKhusus ? "opacity-60" : ""}`}
+        />
+        <div className="mt-1 flex flex-wrap justify-between gap-2 text-[11px]">
+          <span className="font-medium text-emerald-700 dark:text-emerald-300">
+            {jumlahKhusus > 0 && !semuaKhusus
+              ? `Dipakai ${dipilih.length - jumlahKhusus} penerima · ${jumlahKhusus} lainnya memakai pesan khusus`
+              : ""}
+          </span>
+          <span className={panjangMaks > MAKS_PESAN ? "text-red-600" : "text-zinc-400"}>
+            Terpanjang setelah nama diisi: {panjangMaks}/{MAKS_PESAN}
+          </span>
+        </div>
+      </section>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+      {/* 2. Daftar penerima */}
       <section className="min-w-0 rounded-2xl border border-emerald-100 pa-card p-4 shadow-sm sm:p-5 dark:border-night-700">
+        <h2 className="mb-3 flex items-center gap-2 font-semibold text-zinc-800 dark:text-zinc-100">
+          <Langkah n={2} /> Pilih penerima
+        </h2>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-0 flex-1 basis-56">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" aria-hidden />
@@ -449,44 +502,14 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
         </ul>
       </section>
 
-      {/* Pesan & kirim */}
+      {/* 3. Periksa & kirim */}
       <aside className="h-fit space-y-4 rounded-2xl border border-emerald-100 pa-card p-4 shadow-sm sm:p-5 xl:sticky xl:top-20 dark:border-night-700">
-        <div>
-          <div className="flex items-center justify-between gap-2">
-            <label htmlFor="pesan-massal" className="text-sm font-medium text-zinc-700 dark:text-zinc-200">
-              Pesan bersama
-            </label>
-            <button
-              type="button"
-              onClick={sisipkanNama}
-              disabled={berjalan}
-              className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:bg-night-800 dark:text-emerald-300"
-            >
-              <UserRound className="h-3.5 w-3.5" aria-hidden /> Sisipkan nama
-            </button>
-          </div>
-          <textarea
-            id="pesan-massal"
-            ref={pesanRef}
-            value={template}
-            onChange={(e) => setTemplate(e.target.value)}
-            disabled={berjalan}
-            rows={6}
-            placeholder={"Contoh: Halo {nama}, terima kasih telah menjadi bagian dari program kami. Pohon Anda kini tumbuh di hutan desa…"}
-            className={`mt-1 ${inputCls} py-2`}
-          />
-          <p className={`mt-1 text-[11px] ${panjangMaks > MAKS_PESAN ? "text-red-600" : "text-zinc-400"}`}>
-            Dipakai untuk penerima yang tidak punya pesan khusus. Tulis{" "}
-            <code className="rounded bg-zinc-100 px-1 dark:bg-night-800">{TOKEN}</code> untuk menyebut nama tiap
-            pengadopsi otomatis. Terpanjang setelah nama diisi: {panjangMaks}/{MAKS_PESAN} karakter.
-          </p>
-          {jumlahKhusus > 0 && (
-            <p className="mt-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-              {jumlahKhusus} dari {dipilih.length} penerima terpilih memakai pesan khusus.
-            </p>
-          )}
-        </div>
-
+        <h2 className="flex items-center gap-2 font-semibold text-zinc-800 dark:text-zinc-100">
+          <Langkah n={3} /> Periksa & kirim
+        </h2>
+        {dipilih.length === 0 && (
+          <p className="text-xs text-zinc-500">Centang penerima di daftar untuk melihat pratinjau pesannya.</p>
+        )}
         {contoh && contohPesan.trim() && (
           <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 text-xs dark:border-night-700 dark:bg-night-900/40">
             <p className="font-semibold text-emerald-900 dark:text-emerald-200">
@@ -562,6 +585,7 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
           JPG/PNG/PDF maks 5 MB per penerima, tidak disimpan di server.
         </p>
       </aside>
+      </div>
     </div>
   );
 }
@@ -586,4 +610,12 @@ function StatusLabel({ status }: { status: Status }) {
       </span>
     );
   return null;
+}
+
+function Langkah({ n }: { n: number }) {
+  return (
+    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">
+      {n}
+    </span>
+  );
 }
