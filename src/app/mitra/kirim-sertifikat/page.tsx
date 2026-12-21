@@ -30,8 +30,8 @@ export default async function MitraKirimSertifikatPage() {
         <div>
           <h1 className="text-2xl font-bold pa-hgrad">Kirim Sertifikat via Email</h1>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Kirim sertifikat dari Pohon Asuh ke email penerima, lengkap dengan ucapan organisasi dan
-            pesan khusus dari Anda.
+            Kirim sertifikat dari Pohon Asuh ke email penerima, lengkap dengan ucapan organisasi,
+            pesan khusus, dan kartu ucapan versi Anda (opsional).
           </p>
         </div>
       </div>

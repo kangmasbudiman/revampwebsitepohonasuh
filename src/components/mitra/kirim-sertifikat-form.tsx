@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { Paperclip } from "lucide-react";
 import { kirimSertifikatMitra, type MitraSertifikatState } from "@/lib/actions/mitra-sertifikat";
+import FileInput from "@/components/file-input";
 
 const inputCls =
   "mt-1 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:border-night-700 dark:bg-night-950 dark:text-zinc-100";
@@ -17,6 +19,11 @@ export default function KirimSertifikatForm({
   );
   const [certnum, setCertnum] = useState(sertifikat[0]?.certnum ?? "");
   const dipilih = sertifikat.find((s) => s.certnum === certnum);
+  // Setelah terkirim, form dikosongkan React — FileInput di-mount ulang lewat
+  // key, dan file pilihan lama (dicatat per key) tidak lagi dianggap terpilih.
+  const kunciKartu = state.ok ? `ok-${state.pesan}` : "kartu";
+  const [pilihan, setPilihan] = useState<{ kunci: string; file: File | null }>({ kunci: "", file: null });
+  const kartu = pilihan.kunci === kunciKartu ? pilihan.file : null;
 
   return (
     <form action={action} className="space-y-4">
@@ -56,12 +63,34 @@ export default function KirimSertifikatForm({
         <textarea name="pesan" required rows={4} maxLength={300} className={inputCls} placeholder="Tulis ucapan atau pesan sebelum mengirim…" />
         <p className="mt-1 text-[11px] text-zinc-400">Maksimal 300 karakter.</p>
       </div>
+      <div>
+        <label className="flex items-center gap-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-200">
+          <Paperclip className="h-4 w-4 text-emerald-600" aria-hidden />
+          Kartu ucapan <span className="font-normal text-zinc-400">(opsional)</span>
+        </label>
+        <FileInput
+          key={kunciKartu}
+          name="kartu"
+          accept="image/jpeg,image/png,application/pdf"
+          maxBytes={5 * 1024 * 1024}
+          onFileChange={(file) => setPilihan({ kunci: kunciKartu, file })}
+        />
+        <p className="mt-1 text-[11px] text-zinc-400">
+          Kartu ucapan versi organisasi Anda untuk penerima ini — JPG, PNG, atau PDF, maksimal 5 MB.
+          Dilampirkan ke email dan tidak disimpan di server.
+        </p>
+      </div>
 
       {dipilih && (
         <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 text-xs dark:border-night-700 dark:bg-night-900/40">
           <p className="font-semibold text-emerald-900 dark:text-emerald-200">Pratinjau pengiriman</p>
           <p className="mt-1 text-zinc-600 dark:text-zinc-300">
             Sertifikat <strong>{dipilih.certnum}</strong> akan dikirim dari Pohon Asuh dengan reply-to email mitra Anda. Ucapan organisasi dan pesan khusus ditampilkan bersama tautan sertifikat.
+            {kartu && (
+              <>
+                {" "}Kartu ucapan <strong className="break-all">{kartu.name}</strong> ikut dilampirkan.
+              </>
+            )}
           </p>
           <a
             href={`/sertifikat/${encodeURIComponent(dipilih.certnum).replaceAll("%2F", "/")}`}

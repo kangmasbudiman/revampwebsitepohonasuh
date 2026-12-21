@@ -6,7 +6,7 @@ import { MAX_UPLOAD_BYTES } from "@/lib/file-guard";
 
 const mb = (n: number) => `${(n / 1048576).toFixed(1)} MB`;
 
-// Input file dengan kawal ukuran 2MB + pesan error inline custom.
+// Input file dengan kawal ukuran (default 2MB) + pesan error inline custom.
 // Sengaja TANPA setCustomValidity/required native — bubble bawaan browser
 // tidak cocok dengan tema; file besar langsung dikosongkan dan submit
 // diblokir lewat listener (stopPropagation mencegah server action jalan),
@@ -16,12 +16,14 @@ export default function FileInput({
   accept = "image/jpeg,image/png,image/webp",
   className = "mt-1",
   multiple = false,
+  maxBytes = MAX_UPLOAD_BYTES,
   onFileChange,
 }: {
   name: string;
   accept?: string;
   className?: string;
   multiple?: boolean;
+  maxBytes?: number;
   onFileChange?: (file: File | null) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -50,7 +52,7 @@ export default function FileInput({
       onFileChange?.(null);
       return;
     }
-    const besar = files.find((f) => f.size > MAX_UPLOAD_BYTES);
+    const besar = files.find((f) => f.size > maxBytes);
     if (besar) {
       setSiap([]);
       setError({ nama: besar.name, ukuran: besar.size });
@@ -114,7 +116,7 @@ export default function FileInput({
             </p>
             <p className="mt-0.5 text-xs leading-relaxed text-red-600/90 dark:text-red-400/90">
               <span className="font-medium break-all">{error.nama}</span> ({mb(error.ukuran)}) melebihi
-              batas <span className="font-medium">maksimal 2 MB</span> — kompres dulu atau pilih file
+              batas <span className="font-medium">maksimal {Math.round(maxBytes / 1048576)} MB</span> — kompres dulu atau pilih file
               yang lebih kecil.
             </p>
           </div>

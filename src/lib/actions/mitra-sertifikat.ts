@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/guard";
-import { apiGet, apiPost, apiPostForm } from "@/lib/api";
+import { apiGet, apiPostForm, apiPostFormLax } from "@/lib/api";
 
 export type MitraSertifikatState = { ok?: boolean; pesan?: string };
 
@@ -60,6 +60,9 @@ export async function simpanDesainSertifikat(
   return { ok: true, pesan };
 }
 
+const KARTU_MAX_BYTES = 5 * 1024 * 1024;
+const KARTU_TIPE = ["image/jpeg", "image/png", "application/pdf"];
+
 export async function kirimSertifikatMitra(
   _prev: MitraSertifikatState,
   formData: FormData,
@@ -72,16 +75,27 @@ export async function kirimSertifikatMitra(
   if (!certnum || !toEmail || !pesan) {
     return { ok: false, pesan: "Sertifikat, email tujuan, dan pesan wajib diisi." };
   }
+
+  const fd = new FormData();
+  fd.append("idmember", String(session.userId));
+  fd.append("certnum", certnum);
+  fd.append("to_email", toEmail);
+  fd.append("to_name", toName);
+  fd.append("pesan", pesan);
+  // Kartu ucapan versi mitra (opsional) — dilampirkan ke email, tidak disimpan.
+  const kartu = formData.get("kartu");
+  if (kartu instanceof File && kartu.size > 0) {
+    if (kartu.size > KARTU_MAX_BYTES) return { ok: false, pesan: "Kartu ucapan maksimal 5 MB." };
+    if (!KARTU_TIPE.includes(kartu.type)) {
+      return { ok: false, pesan: "Kartu ucapan harus berupa JPG, PNG, atau PDF." };
+    }
+    fd.append("kartu", kartu);
+  }
+
   try {
-    const res = await apiPost<{ value?: string | number; pesan?: string }>(
+    const res = await apiPostFormLax<{ value?: string | number; pesan?: string }>(
       "mitrasertifikat/kirim",
-      {
-        idmember: session.userId,
-        certnum,
-        to_email: toEmail,
-        to_name: toName,
-        pesan,
-      },
+      fd,
     );
     if (Number(res.value) !== 200) {
       return { ok: false, pesan: res.pesan ?? "Email gagal dikirim." };
