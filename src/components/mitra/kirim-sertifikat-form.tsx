@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Paperclip } from "lucide-react";
 import { kirimSertifikatMitra, type MitraSertifikatState } from "@/lib/actions/mitra-sertifikat";
 import FileInput from "@/components/file-input";
+import KartuPratinjau from "@/components/mitra/kartu-pratinjau";
 
 const inputCls =
   "mt-1 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:border-night-700 dark:bg-night-950 dark:text-zinc-100";
@@ -22,8 +23,26 @@ export default function KirimSertifikatForm({
   // Setelah terkirim, form dikosongkan React — FileInput di-mount ulang lewat
   // key, dan file pilihan lama (dicatat per key) tidak lagi dianggap terpilih.
   const kunciKartu = state.ok ? `ok-${state.pesan}` : "kartu";
-  const [pilihan, setPilihan] = useState<{ kunci: string; file: File | null }>({ kunci: "", file: null });
+  const [pilihan, setPilihan] = useState<{ kunci: string; file: File | null; url: string | null }>({
+    kunci: "",
+    file: null,
+    url: null,
+  });
   const kartu = pilihan.kunci === kunciKartu ? pilihan.file : null;
+  // URL objek pratinjau dibuat di handler pilih file; yang lama dilepas saat
+  // diganti dan saat form dilepas.
+  const urlKartu = useRef<string | null>(null);
+  useEffect(
+    () => () => {
+      if (urlKartu.current) URL.revokeObjectURL(urlKartu.current);
+    },
+    [],
+  );
+  const pilihKartu = (file: File | null) => {
+    if (urlKartu.current) URL.revokeObjectURL(urlKartu.current);
+    urlKartu.current = file ? URL.createObjectURL(file) : null;
+    setPilihan({ kunci: kunciKartu, file, url: urlKartu.current });
+  };
 
   return (
     <form action={action} className="space-y-4">
@@ -73,12 +92,13 @@ export default function KirimSertifikatForm({
           name="kartu"
           accept="image/jpeg,image/png,application/pdf"
           maxBytes={5 * 1024 * 1024}
-          onFileChange={(file) => setPilihan({ kunci: kunciKartu, file })}
+          onFileChange={pilihKartu}
         />
         <p className="mt-1 text-[11px] text-zinc-400">
           Kartu ucapan versi organisasi Anda untuk penerima ini — JPG, PNG, atau PDF, maksimal 5 MB.
           Dilampirkan ke email dan tidak disimpan di server.
         </p>
+        {kartu && pilihan.url && <KartuPratinjau file={kartu} url={pilihan.url} />}
       </div>
 
       {dipilih && (
@@ -86,11 +106,7 @@ export default function KirimSertifikatForm({
           <p className="font-semibold text-emerald-900 dark:text-emerald-200">Pratinjau pengiriman</p>
           <p className="mt-1 text-zinc-600 dark:text-zinc-300">
             Sertifikat <strong>{dipilih.certnum}</strong> akan dikirim dari Pohon Asuh dengan reply-to email mitra Anda. Ucapan organisasi dan pesan khusus ditampilkan bersama tautan sertifikat.
-            {kartu && (
-              <>
-                {" "}Kartu ucapan <strong className="break-all">{kartu.name}</strong> ikut dilampirkan.
-              </>
-            )}
+            {kartu && " Kartu ucapan di bawah ikut dilampirkan."}
           </p>
           <a
             href={`/sertifikat/${encodeURIComponent(dipilih.certnum).replaceAll("%2F", "/")}`}
