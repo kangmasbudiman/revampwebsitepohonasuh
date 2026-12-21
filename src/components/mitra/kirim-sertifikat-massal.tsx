@@ -5,6 +5,8 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  MessageSquareText,
+  Undo2,
   Loader2,
   Paperclip,
   Search,
@@ -34,6 +36,8 @@ type Baris = {
   lihatKartu: boolean;
   status: Status;
   pesan: string;
+  /** null = memakai pesan bersama; string = pesan khusus penerima ini. */
+  pesanKhusus: string | null;
 };
 
 const MAKS_PESAN = 300;
@@ -65,6 +69,7 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
           lihatKartu: false,
           status: "siap" as Status,
           pesan: "",
+          pesanKhusus: null,
         },
       ]),
     ),
@@ -162,13 +167,28 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
     setTemplate(template.slice(0, awal) + TOKEN + template.slice(akhir));
   };
 
-  // Validasi sebelum kirim — pesan per penerima dihitung setelah {nama} diganti.
+  // Pesan final satu penerima: pesan khusus (bila ditulis) atau pesan
+  // bersama — keduanya dengan {nama} diganti nama pengadopsi.
+  const pesanUntuk = (certnum: string) => {
+    const b = baris[certnum];
+    return isiPesan(b.pesanKhusus ?? template, b.nama);
+  };
+
+  // Validasi sebelum kirim — dihitung dari pesan final tiap penerima.
   const masalah: string[] = [];
-  if (!template.trim()) masalah.push("Tulis pesan terlebih dahulu.");
+  const pakaiBersama = belumTerkirim.filter((p) => baris[p.certnum].pesanKhusus === null);
+  if (pakaiBersama.length > 0 && !template.trim()) {
+    masalah.push(
+      pakaiBersama.length === belumTerkirim.length
+        ? "Tulis pesan terlebih dahulu."
+        : `Tulis pesan bersama untuk ${pakaiBersama.length} penerima yang belum punya pesan khusus.`,
+    );
+  }
   for (const p of belumTerkirim) {
     const b = baris[p.certnum];
     if (!EMAIL_OK.test(b.email.trim())) masalah.push(`${p.certnum}: email tujuan belum valid.`);
-    if (isiPesan(template, b.nama).length > MAKS_PESAN) {
+    if (b.pesanKhusus !== null && !b.pesanKhusus.trim()) masalah.push(`${p.certnum}: pesan khusus masih kosong.`);
+    if (pesanUntuk(p.certnum).length > MAKS_PESAN) {
       masalah.push(`${p.certnum}: pesan melebihi ${MAKS_PESAN} karakter setelah nama diisi.`);
     }
   }
@@ -177,11 +197,14 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
   }
 
   const contoh = dipilih[0] ?? penerima[0];
-  const contohPesan = contoh ? isiPesan(template, baris[contoh.certnum]?.nama ?? contoh.nama) : "";
-  const panjangMaks = belumTerkirim.reduce(
+  const contohPesan = contoh ? pesanUntuk(contoh.certnum) : "";
+  const contohKhusus = contoh ? baris[contoh.certnum]?.pesanKhusus !== null : false;
+  // Panjang terpanjang pesan bersama setelah nama diisi (penerima yang memakainya).
+  const panjangMaks = (pakaiBersama.length ? pakaiBersama : contoh ? [contoh] : []).reduce(
     (m, p) => Math.max(m, isiPesan(template, baris[p.certnum].nama).length),
-    template.trim() ? isiPesan(template, contoh ? baris[contoh.certnum]?.nama ?? "" : "").length : 0,
+    0,
   );
+  const jumlahKhusus = dipilih.filter((p) => baris[p.certnum].pesanKhusus !== null).length;
 
   const kirimSemua = async () => {
     setKonfirmasi(false);
@@ -201,7 +224,7 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
       fd.append("certnum", p.certnum);
       fd.append("to_email", b.email.trim());
       fd.append("to_name", b.nama.trim());
-      fd.append("pesan", isiPesan(template, b.nama));
+      fd.append("pesan", pesanUntuk(p.certnum));
       if (b.kartu) fd.append("kartu", b.kartu);
       try {
         const res = await kirimSertifikatMitra({}, fd);
@@ -376,6 +399,47 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
                       )}
                     </div>
                     {b.kartu && b.kartuUrl && b.lihatKartu && <KartuPratinjau file={b.kartu} url={b.kartuUrl} />}
+                    {b.pesanKhusus === null ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          // Mulai dari pesan bersama yang sudah berisi nama — tinggal disesuaikan.
+                          ubah(p.certnum, { pesanKhusus: template.trim() ? isiPesan(template, b.nama) : "" })
+                        }
+                        disabled={berjalan}
+                        className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 disabled:opacity-50 dark:border-night-700 dark:text-zinc-300 dark:hover:bg-night-800"
+                      >
+                        <MessageSquareText className="h-3.5 w-3.5" aria-hidden /> Tulis pesan khusus untuk {b.nama.trim() || "penerima ini"}
+                      </button>
+                    ) : (
+                      <div className="mt-2 rounded-xl border border-emerald-100 bg-emerald-50/40 p-2.5 dark:border-night-700 dark:bg-night-900/40">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-200">
+                            <MessageSquareText className="h-3.5 w-3.5" aria-hidden /> Pesan khusus
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => ubah(p.certnum, { pesanKhusus: null })}
+                            disabled={berjalan}
+                            className="inline-flex items-center gap-1 text-[11px] text-emerald-700 underline disabled:opacity-50 dark:text-emerald-300"
+                          >
+                            <Undo2 className="h-3 w-3" aria-hidden /> Pakai pesan bersama
+                          </button>
+                        </div>
+                        <textarea
+                          value={b.pesanKhusus}
+                          onChange={(e) => ubah(p.certnum, { pesanKhusus: e.target.value })}
+                          disabled={berjalan}
+                          rows={3}
+                          aria-label={`Pesan khusus ${p.certnum}`}
+                          placeholder={`Tulis pesan untuk ${b.nama.trim() || "penerima ini"}…`}
+                          className={`mt-1 ${inputCls}`}
+                        />
+                        <p className={`mt-0.5 text-right text-[11px] ${pesanUntuk(p.certnum).length > MAKS_PESAN ? "text-red-600" : "text-zinc-400"}`}>
+                          {pesanUntuk(p.certnum).length}/{MAKS_PESAN}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </li>
@@ -390,7 +454,7 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
         <div>
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="pesan-massal" className="text-sm font-medium text-zinc-700 dark:text-zinc-200">
-              Pesan untuk penerima
+              Pesan bersama
             </label>
             <button
               type="button"
@@ -412,15 +476,22 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
             className={`mt-1 ${inputCls} py-2`}
           />
           <p className={`mt-1 text-[11px] ${panjangMaks > MAKS_PESAN ? "text-red-600" : "text-zinc-400"}`}>
-            Tulis <code className="rounded bg-zinc-100 px-1 dark:bg-night-800">{TOKEN}</code> untuk menyebut nama tiap
-            pengadopsi otomatis. Panjang terpanjang setelah nama diisi: {panjangMaks}/{MAKS_PESAN} karakter.
+            Dipakai untuk penerima yang tidak punya pesan khusus. Tulis{" "}
+            <code className="rounded bg-zinc-100 px-1 dark:bg-night-800">{TOKEN}</code> untuk menyebut nama tiap
+            pengadopsi otomatis. Terpanjang setelah nama diisi: {panjangMaks}/{MAKS_PESAN} karakter.
           </p>
+          {jumlahKhusus > 0 && (
+            <p className="mt-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+              {jumlahKhusus} dari {dipilih.length} penerima terpilih memakai pesan khusus.
+            </p>
+          )}
         </div>
 
-        {contoh && template.trim() && (
+        {contoh && contohPesan.trim() && (
           <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 text-xs dark:border-night-700 dark:bg-night-900/40">
             <p className="font-semibold text-emerald-900 dark:text-emerald-200">
               Pratinjau untuk {baris[contoh.certnum]?.nama || "penerima"}
+              {contohKhusus && <span className="ml-1 font-normal text-emerald-700">(pesan khusus)</span>}
             </p>
             <p className="mt-1 whitespace-pre-line text-zinc-700 dark:text-zinc-200">{contohPesan}</p>
             <p className="mt-2 text-zinc-500">
