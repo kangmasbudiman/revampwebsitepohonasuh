@@ -1,0 +1,518 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  Paperclip,
+  Search,
+  Send,
+  UserRound,
+  X,
+  XCircle,
+} from "lucide-react";
+import { kirimSertifikatMitra } from "@/lib/actions/mitra-sertifikat";
+import KartuPratinjau from "@/components/mitra/kartu-pratinjau";
+
+export type PenerimaSertifikat = {
+  certnum: string;
+  nama: string;
+  email: string;
+  pohon: string[];
+  program: string;
+};
+
+type Status = "siap" | "mengirim" | "terkirim" | "gagal" | "dilewati";
+type Baris = {
+  pilih: boolean;
+  nama: string;
+  email: string;
+  kartu: File | null;
+  kartuUrl: string | null;
+  lihatKartu: boolean;
+  status: Status;
+  pesan: string;
+};
+
+const MAKS_PESAN = 300;
+const MAKS_HARIAN = 20;
+const KARTU_MAKS = 5 * 1024 * 1024;
+const KARTU_TIPE = ["image/jpeg", "image/png", "application/pdf"];
+const TOKEN = "{nama}";
+const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const inputCls =
+  "w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:bg-zinc-50 dark:border-night-700 dark:bg-night-950 dark:text-zinc-100";
+
+// Ganti {nama} dengan nama pengadopsi (tanpa membedakan huruf besar/kecil).
+export function isiPesan(template: string, nama: string) {
+  return template.replace(/\{nama\}/gi, nama.trim() || "Bapak/Ibu");
+}
+
+export default function KirimSertifikatMassal({ penerima }: { penerima: PenerimaSertifikat[] }) {
+  const [baris, setBaris] = useState<Record<string, Baris>>(() =>
+    Object.fromEntries(
+      penerima.map((p) => [
+        p.certnum,
+        {
+          pilih: false,
+          nama: p.nama,
+          email: p.email,
+          kartu: null,
+          kartuUrl: null,
+          lihatKartu: false,
+          status: "siap" as Status,
+          pesan: "",
+        },
+      ]),
+    ),
+  );
+  const [template, setTemplate] = useState("");
+  const [cari, setCari] = useState("");
+  const [program, setProgram] = useState("");
+  const [berjalan, setBerjalan] = useState(false);
+  const [konfirmasi, setKonfirmasi] = useState(false);
+  const [ringkasan, setRingkasan] = useState<string | null>(null);
+  const pesanRef = useRef<HTMLTextAreaElement>(null);
+  // Posisi kursor setelah "Sisipkan nama" — diterapkan setelah React
+  // memperbarui isi textarea (kalau langsung, kursor ikut ter-reset).
+  const kursorBerikut = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const el = pesanRef.current;
+    const pos = kursorBerikut.current;
+    if (el && pos !== null) {
+      kursorBerikut.current = null;
+      el.focus();
+      el.setSelectionRange(pos, pos);
+    }
+  }, [template]);
+
+  // URL pratinjau kartu dibuat saat file dipilih; dilepas saat diganti
+  // (di handler) dan saat halaman ditinggalkan (di sini).
+  const urlAktif = useRef(new Set<string>());
+  useEffect(() => {
+    const set = urlAktif.current;
+    return () => {
+      for (const u of set) URL.revokeObjectURL(u);
+      set.clear();
+    };
+  }, []);
+
+  const daftarProgram = useMemo(
+    () => [...new Set(penerima.map((p) => p.program).filter(Boolean))].sort(),
+    [penerima],
+  );
+  const tampil = useMemo(() => {
+    const q = cari.trim().toLowerCase();
+    return penerima.filter((p) => {
+      if (program && p.program !== program) return false;
+      if (!q) return true;
+      const b = baris[p.certnum];
+      return [p.certnum, b?.nama ?? p.nama, b?.email ?? p.email, ...p.pohon]
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [penerima, cari, program, baris]);
+
+  const dipilih = penerima.filter((p) => baris[p.certnum]?.pilih);
+  const belumTerkirim = dipilih.filter((p) => baris[p.certnum].status !== "terkirim");
+  const semuaTampilDipilih = tampil.length > 0 && tampil.every((p) => baris[p.certnum]?.pilih);
+
+  const ubah = (certnum: string, data: Partial<Baris>) =>
+    setBaris((s) => ({ ...s, [certnum]: { ...s[certnum], ...data } }));
+
+  const pilihSemuaTampil = (nilai: boolean) =>
+    setBaris((s) => {
+      const n = { ...s };
+      for (const p of tampil) n[p.certnum] = { ...n[p.certnum], pilih: nilai };
+      return n;
+    });
+
+  const pasangKartu = (certnum: string, file: File | null) => {
+    const lama = baris[certnum]?.kartuUrl;
+    if (lama) {
+      URL.revokeObjectURL(lama);
+      urlAktif.current.delete(lama);
+    }
+    if (!file) {
+      ubah(certnum, { kartu: null, kartuUrl: null, lihatKartu: false, status: "siap", pesan: "" });
+      return;
+    }
+    if (file.size > KARTU_MAKS) {
+      ubah(certnum, { kartu: null, kartuUrl: null, status: "gagal", pesan: "Kartu ucapan maksimal 5 MB." });
+      return;
+    }
+    if (!KARTU_TIPE.includes(file.type)) {
+      ubah(certnum, { kartu: null, kartuUrl: null, status: "gagal", pesan: "Kartu harus JPG, PNG, atau PDF." });
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    urlAktif.current.add(url);
+    ubah(certnum, { kartu: file, kartuUrl: url, lihatKartu: true, status: "siap", pesan: "" });
+  };
+
+  const sisipkanNama = () => {
+    const el = pesanRef.current;
+    const awal = el?.selectionStart ?? template.length;
+    const akhir = el?.selectionEnd ?? template.length;
+    kursorBerikut.current = awal + TOKEN.length;
+    setTemplate(template.slice(0, awal) + TOKEN + template.slice(akhir));
+  };
+
+  // Validasi sebelum kirim — pesan per penerima dihitung setelah {nama} diganti.
+  const masalah: string[] = [];
+  if (!template.trim()) masalah.push("Tulis pesan terlebih dahulu.");
+  for (const p of belumTerkirim) {
+    const b = baris[p.certnum];
+    if (!EMAIL_OK.test(b.email.trim())) masalah.push(`${p.certnum}: email tujuan belum valid.`);
+    if (isiPesan(template, b.nama).length > MAKS_PESAN) {
+      masalah.push(`${p.certnum}: pesan melebihi ${MAKS_PESAN} karakter setelah nama diisi.`);
+    }
+  }
+  if (belumTerkirim.length > MAKS_HARIAN) {
+    masalah.push(`Maksimal ${MAKS_HARIAN} email per hari — kurangi pilihan menjadi ${MAKS_HARIAN} penerima.`);
+  }
+
+  const contoh = dipilih[0] ?? penerima[0];
+  const contohPesan = contoh ? isiPesan(template, baris[contoh.certnum]?.nama ?? contoh.nama) : "";
+  const panjangMaks = belumTerkirim.reduce(
+    (m, p) => Math.max(m, isiPesan(template, baris[p.certnum].nama).length),
+    template.trim() ? isiPesan(template, contoh ? baris[contoh.certnum]?.nama ?? "" : "").length : 0,
+  );
+
+  const kirimSemua = async () => {
+    setKonfirmasi(false);
+    setRingkasan(null);
+    setBerjalan(true);
+    let ok = 0;
+    let gagal = 0;
+    let berhenti = false;
+    for (const p of belumTerkirim) {
+      const b = baris[p.certnum];
+      if (berhenti) {
+        ubah(p.certnum, { status: "dilewati", pesan: "Belum dikirim — batas harian tercapai." });
+        continue;
+      }
+      ubah(p.certnum, { status: "mengirim", pesan: "" });
+      const fd = new FormData();
+      fd.append("certnum", p.certnum);
+      fd.append("to_email", b.email.trim());
+      fd.append("to_name", b.nama.trim());
+      fd.append("pesan", isiPesan(template, b.nama));
+      if (b.kartu) fd.append("kartu", b.kartu);
+      try {
+        const res = await kirimSertifikatMitra({}, fd);
+        if (res.ok) {
+          ok++;
+          ubah(p.certnum, { status: "terkirim", pesan: res.pesan ?? "Terkirim." });
+        } else {
+          gagal++;
+          ubah(p.certnum, { status: "gagal", pesan: res.pesan ?? "Gagal dikirim." });
+          if (/batas/i.test(res.pesan ?? "")) berhenti = true;
+        }
+      } catch {
+        gagal++;
+        ubah(p.certnum, { status: "gagal", pesan: "Tidak dapat menghubungi server." });
+      }
+    }
+    setBerjalan(false);
+    setRingkasan(
+      `${ok} terkirim${gagal ? `, ${gagal} gagal` : ""}${berhenti ? " — sisanya belum dikirim karena batas harian" : ""}.`,
+    );
+  };
+
+  if (penerima.length === 0) {
+    return (
+      <p className="mt-6 max-w-3xl rounded-2xl border border-dashed border-emerald-200 px-6 py-10 text-center text-sm text-zinc-500 dark:border-night-700">
+        Belum ada sertifikat yang bisa dikirim.
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+      {/* Daftar penerima */}
+      <section className="min-w-0 rounded-2xl border border-emerald-100 pa-card p-4 shadow-sm sm:p-5 dark:border-night-700">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-0 flex-1 basis-56">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" aria-hidden />
+            <input
+              value={cari}
+              onChange={(e) => setCari(e.target.value)}
+              placeholder="Cari nama / email / sertifikat / kode pohon…"
+              className="w-full rounded-xl border border-zinc-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-emerald-500 dark:border-night-700 dark:bg-night-950 dark:text-zinc-100"
+            />
+          </div>
+          {daftarProgram.length > 0 && (
+            <select
+              value={program}
+              onChange={(e) => setProgram(e.target.value)}
+              className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm dark:border-night-700 dark:bg-night-950 dark:text-zinc-100"
+            >
+              <option value="">Semua program</option>
+              {daftarProgram.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-b border-emerald-50 pb-3 text-sm dark:border-night-800">
+          <label className="inline-flex items-center gap-2 font-medium text-zinc-700 dark:text-zinc-200">
+            <input
+              type="checkbox"
+              checked={semuaTampilDipilih}
+              onChange={(e) => pilihSemuaTampil(e.target.checked)}
+              disabled={berjalan}
+              className="h-4 w-4 accent-emerald-600"
+            />
+            Pilih semua{cari || program ? " yang tampil" : ""} ({tampil.length})
+          </label>
+          <span className="text-xs text-zinc-500">
+            <strong className="text-emerald-700 dark:text-emerald-300">{dipilih.length}</strong> dipilih
+            {dipilih.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setBaris((s) => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, { ...v, pilih: false }])))}
+                disabled={berjalan}
+                className="ml-2 text-emerald-700 underline disabled:opacity-50 dark:text-emerald-300"
+              >
+                kosongkan
+              </button>
+            )}
+          </span>
+        </div>
+
+        <ul className="divide-y divide-emerald-50 dark:divide-night-800">
+          {tampil.map((p) => {
+            const b = baris[p.certnum];
+            return (
+              <li key={p.certnum} className={`py-3 ${b.pilih ? "" : "opacity-80"}`}>
+                <div className="flex items-start gap-3">
+                  <input
+                    type="checkbox"
+                    checked={b.pilih}
+                    onChange={(e) => ubah(p.certnum, { pilih: e.target.checked })}
+                    disabled={berjalan}
+                    aria-label={`Pilih ${p.certnum}`}
+                    className="mt-1.5 h-4 w-4 shrink-0 accent-emerald-600"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="font-mono text-xs font-semibold text-zinc-800 dark:text-zinc-100">{p.certnum}</span>
+                      <span className="text-xs text-zinc-500">
+                        {p.pohon.join(", ")}
+                        {p.program && ` · ${p.program}`}
+                      </span>
+                      <StatusLabel status={b.status} />
+                    </div>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                      <label className="block text-[11px] font-medium text-zinc-500">
+                        Nama pengadopsi
+                        <input
+                          value={b.nama}
+                          onChange={(e) => ubah(p.certnum, { nama: e.target.value })}
+                          disabled={berjalan}
+                          className={`mt-0.5 ${inputCls}`}
+                        />
+                      </label>
+                      <label className="block text-[11px] font-medium text-zinc-500">
+                        Email tujuan
+                        <input
+                          type="email"
+                          value={b.email}
+                          onChange={(e) => ubah(p.certnum, { email: e.target.value })}
+                          disabled={berjalan}
+                          placeholder="email@contoh.com"
+                          className={`mt-0.5 ${inputCls} ${b.pilih && b.email && !EMAIL_OK.test(b.email.trim()) ? "border-red-300" : ""}`}
+                        />
+                      </label>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                      <label
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-200 px-2.5 py-1 font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-night-700 dark:text-emerald-300 ${berjalan ? "pointer-events-none opacity-50" : ""}`}
+                      >
+                        <Paperclip className="h-3.5 w-3.5" aria-hidden />
+                        {b.kartu ? "Ganti kartu" : "Lampirkan kartu ucapan"}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,application/pdf"
+                          className="sr-only"
+                          onChange={(e) => {
+                            pasangKartu(p.certnum, e.target.files?.[0] ?? null);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                      {b.kartu && (
+                        <>
+                          <span className="max-w-[14rem] truncate text-zinc-600 dark:text-zinc-300">{b.kartu.name}</span>
+                          <button
+                            type="button"
+                            onClick={() => ubah(p.certnum, { lihatKartu: !b.lihatKartu })}
+                            className="inline-flex items-center gap-1 text-emerald-700 underline dark:text-emerald-300"
+                          >
+                            {b.lihatKartu ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                            {b.lihatKartu ? "Sembunyikan" : "Lihat"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => pasangKartu(p.certnum, null)}
+                            disabled={berjalan}
+                            aria-label={`Hapus kartu ${p.certnum}`}
+                            className="text-zinc-400 hover:text-red-600"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </>
+                      )}
+                      {b.pesan && (
+                        <span className={b.status === "terkirim" ? "text-emerald-700" : "text-red-600"}>{b.pesan}</span>
+                      )}
+                    </div>
+                    {b.kartu && b.kartuUrl && b.lihatKartu && <KartuPratinjau file={b.kartu} url={b.kartuUrl} />}
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+          {tampil.length === 0 && <li className="py-8 text-center text-sm text-zinc-500">Tidak ada yang cocok.</li>}
+        </ul>
+      </section>
+
+      {/* Pesan & kirim */}
+      <aside className="h-fit space-y-4 rounded-2xl border border-emerald-100 pa-card p-4 shadow-sm sm:p-5 xl:sticky xl:top-20 dark:border-night-700">
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="pesan-massal" className="text-sm font-medium text-zinc-700 dark:text-zinc-200">
+              Pesan untuk penerima
+            </label>
+            <button
+              type="button"
+              onClick={sisipkanNama}
+              disabled={berjalan}
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:bg-night-800 dark:text-emerald-300"
+            >
+              <UserRound className="h-3.5 w-3.5" aria-hidden /> Sisipkan nama
+            </button>
+          </div>
+          <textarea
+            id="pesan-massal"
+            ref={pesanRef}
+            value={template}
+            onChange={(e) => setTemplate(e.target.value)}
+            disabled={berjalan}
+            rows={6}
+            placeholder={"Contoh: Halo {nama}, terima kasih telah menjadi bagian dari program kami. Pohon Anda kini tumbuh di hutan desa…"}
+            className={`mt-1 ${inputCls} py-2`}
+          />
+          <p className={`mt-1 text-[11px] ${panjangMaks > MAKS_PESAN ? "text-red-600" : "text-zinc-400"}`}>
+            Tulis <code className="rounded bg-zinc-100 px-1 dark:bg-night-800">{TOKEN}</code> untuk menyebut nama tiap
+            pengadopsi otomatis. Panjang terpanjang setelah nama diisi: {panjangMaks}/{MAKS_PESAN} karakter.
+          </p>
+        </div>
+
+        {contoh && template.trim() && (
+          <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 text-xs dark:border-night-700 dark:bg-night-900/40">
+            <p className="font-semibold text-emerald-900 dark:text-emerald-200">
+              Pratinjau untuk {baris[contoh.certnum]?.nama || "penerima"}
+            </p>
+            <p className="mt-1 whitespace-pre-line text-zinc-700 dark:text-zinc-200">{contohPesan}</p>
+            <p className="mt-2 text-zinc-500">
+              Dikirim dari Pohon Asuh (balasan masuk ke email mitra Anda) bersama ucapan organisasi, tautan
+              sertifikat {contoh.certnum}
+              {baris[contoh.certnum]?.kartu ? ", dan kartu ucapan terlampir" : ""}.
+            </p>
+          </div>
+        )}
+
+        {dipilih.length > 0 && masalah.length > 0 && !berjalan && (
+          <ul className="space-y-1 rounded-xl bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+            {masalah.slice(0, 5).map((m) => (
+              <li key={m}>• {m}</li>
+            ))}
+            {masalah.length > 5 && <li>• dan {masalah.length - 5} lainnya…</li>}
+          </ul>
+        )}
+
+        {konfirmasi ? (
+          <div className="rounded-xl border border-emerald-200 p-3 text-sm dark:border-night-700">
+            <p>
+              Kirim sertifikat ke <strong>{belumTerkirim.length}</strong> penerima
+              {belumTerkirim.some((p) => baris[p.certnum].kartu) &&
+                ` (${belumTerkirim.filter((p) => baris[p.certnum].kartu).length} dengan kartu ucapan)`}
+              ? Email tidak bisa ditarik setelah terkirim.
+            </p>
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={kirimSemua}
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+              >
+                Ya, kirim
+              </button>
+              <button
+                type="button"
+                onClick={() => setKonfirmasi(false)}
+                className="rounded-lg border border-zinc-200 px-4 py-2 text-sm font-semibold text-zinc-600 dark:border-night-700 dark:text-zinc-300"
+              >
+                Batal
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setKonfirmasi(true)}
+            disabled={berjalan || belumTerkirim.length === 0 || masalah.length > 0}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+          >
+            {berjalan ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Send className="h-4 w-4" aria-hidden />}
+            {berjalan
+              ? "Mengirim…"
+              : belumTerkirim.length > 0
+                ? `Kirim ke ${belumTerkirim.length} penerima`
+                : "Pilih penerima dulu"}
+          </button>
+        )}
+
+        {ringkasan && (
+          <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-night-800 dark:text-emerald-200">
+            {ringkasan}
+          </p>
+        )}
+        <p className="text-[11px] text-zinc-400">
+          Dikirim satu per satu (satu email per penerima). Maksimal {MAKS_HARIAN} email per hari. Kartu ucapan
+          JPG/PNG/PDF maks 5 MB per penerima, tidak disimpan di server.
+        </p>
+      </aside>
+    </div>
+  );
+}
+
+function StatusLabel({ status }: { status: Status }) {
+  if (status === "mengirim")
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700">
+        <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> mengirim…
+      </span>
+    );
+  if (status === "terkirim")
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+        <CheckCircle2 className="h-3 w-3" aria-hidden /> terkirim
+      </span>
+    );
+  if (status === "gagal" || status === "dilewati")
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-600">
+        <XCircle className="h-3 w-3" aria-hidden /> {status === "gagal" ? "gagal" : "belum dikirim"}
+      </span>
+    );
+  return null;
+}

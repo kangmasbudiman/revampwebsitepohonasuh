@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/guard";
-import { apiPost } from "@/lib/api";
-import KirimSertifikatForm from "@/components/mitra/kirim-sertifikat-form";
+import { apiGet, apiPost } from "@/lib/api";
+import KirimSertifikatMassal, { type PenerimaSertifikat } from "@/components/mitra/kirim-sertifikat-massal";
 import { Send } from "lucide-react";
 
 export const metadata = { title: "Kirim Sertifikat | Pohon Asuh" };
@@ -8,21 +8,48 @@ export const metadata = { title: "Kirim Sertifikat | Pohon Asuh" };
 export default async function MitraKirimSertifikatPage() {
   const session = await requireUser();
   let adopsi: Record<string, unknown>[] = [];
+  let program: Record<string, unknown>[] = [];
   try {
     adopsi = await apiPost<Record<string, unknown>[]>("mitramyadopsi", { idmember: session.userId });
   } catch {
     adopsi = [];
   }
-  const sertifikat = adopsi
-    .map((a) => ({
-      certnum: String(a.certnum ?? "").trim(),
-      nama: String(a.nama ?? ""),
-      idpohon: String(a.idpohon ?? ""),
-    }))
-    .filter((a) => a.certnum);
+  if (session.mitraId) {
+    try {
+      program = await apiGet<Record<string, unknown>[]>(`programmitralist?mitra_id=${session.mitraId}`);
+    } catch {
+      program = [];
+    }
+  }
+  const namaProgram = new Map(program.map((p) => [Number(p.id), String(p.nama ?? "")]));
+
+  // Satu sertifikat bisa mencakup beberapa pohon (satu lembar per lokasi &
+  // penerima) — kelompokkan per nomor sertifikat.
+  const perSertifikat = new Map<string, PenerimaSertifikat>();
+  for (const a of Array.isArray(adopsi) ? adopsi : []) {
+    const certnum = String(a.certnum ?? "").trim();
+    if (!certnum) continue;
+    const ada = perSertifikat.get(certnum);
+    const idpohon = String(a.idpohon ?? "");
+    if (ada) {
+      if (idpohon && !ada.pohon.includes(idpohon)) ada.pohon.push(idpohon);
+      continue;
+    }
+    const programId = Number(a.program_id) || 0;
+    perSertifikat.set(certnum, {
+      certnum,
+      nama: String(a.nama_sertifikat || a.nama || "").trim(),
+      email: String(a.email ?? "").trim(),
+      pohon: idpohon ? [idpohon] : [],
+      program: programId ? namaProgram.get(programId) || `Program #${programId}` : "",
+    });
+  }
+  const penerima = [...perSertifikat.values()].sort((x, y) =>
+    x.certnum.localeCompare(y.certnum, "id", { numeric: true }),
+  );
 
   return (
-    <main className="w-full px-6 py-8 lg:px-8">
+    <main className="w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-night-800">
           <Send className="h-5 w-5" />
@@ -30,15 +57,13 @@ export default async function MitraKirimSertifikatPage() {
         <div>
           <h1 className="text-2xl font-bold pa-hgrad">Kirim Sertifikat via Email</h1>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Kirim sertifikat dari Pohon Asuh ke email penerima, lengkap dengan ucapan organisasi,
-            pesan khusus, dan kartu ucapan versi Anda (opsional).
+            Pilih satu, beberapa, atau semua pengadopsi lalu kirim sekaligus. Pesan bisa menyebut nama
+            tiap pengadopsi otomatis, dan tiap penerima boleh diberi kartu ucapan versi Anda (opsional).
           </p>
         </div>
       </div>
 
-      <div className="mt-6 max-w-3xl rounded-2xl border border-emerald-100 pa-card p-6 shadow-sm dark:border-night-700">
-        <KirimSertifikatForm sertifikat={sertifikat} />
-      </div>
+      <KirimSertifikatMassal penerima={penerima} />
     </main>
   );
 }
