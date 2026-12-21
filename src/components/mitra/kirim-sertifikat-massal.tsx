@@ -31,6 +31,8 @@ type Baris = {
   pilih: boolean;
   nama: string;
   email: string;
+  /** Alamat CC (opsional), dipisah koma — maks MAKS_CC. */
+  cc: string;
   kartu: File | null;
   kartuUrl: string | null;
   lihatKartu: boolean;
@@ -46,6 +48,12 @@ const KARTU_MAKS = 5 * 1024 * 1024;
 const KARTU_TIPE = ["image/jpeg", "image/png", "application/pdf"];
 const TOKEN = "{nama}";
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAKS_CC = 3;
+
+// Pecah isian CC menjadi daftar alamat (koma, titik koma, atau spasi).
+function daftarCc(isi: string) {
+  return isi.split(/[\s,;]+/).filter(Boolean);
+}
 
 const inputCls =
   "w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:bg-zinc-50 dark:border-night-700 dark:bg-night-950 dark:text-zinc-100";
@@ -64,6 +72,7 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
           pilih: false,
           nama: p.nama,
           email: p.email,
+          cc: "",
           kartu: null,
           kartuUrl: null,
           lihatKartu: false,
@@ -187,6 +196,9 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
   for (const p of belumTerkirim) {
     const b = baris[p.certnum];
     if (!EMAIL_OK.test(b.email.trim())) masalah.push(`${p.certnum}: email tujuan belum valid.`);
+    const cc = daftarCc(b.cc);
+    if (cc.length > MAKS_CC) masalah.push(`${p.certnum}: CC maksimal ${MAKS_CC} alamat.`);
+    else if (cc.some((e) => !EMAIL_OK.test(e))) masalah.push(`${p.certnum}: email CC belum valid.`);
     if (b.pesanKhusus !== null && !b.pesanKhusus.trim()) masalah.push(`${p.certnum}: pesan khusus masih kosong.`);
     if (pesanUntuk(p.certnum).length > MAKS_PESAN) {
       masalah.push(`${p.certnum}: pesan melebihi ${MAKS_PESAN} karakter setelah nama diisi.`);
@@ -226,6 +238,8 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
       fd.append("to_email", b.email.trim());
       fd.append("to_name", b.nama.trim());
       fd.append("pesan", pesanUntuk(p.certnum));
+      const cc = daftarCc(b.cc);
+      if (cc.length) fd.append("cc", cc.join(","));
       if (b.kartu) fd.append("kartu", b.kartu);
       try {
         const res = await kirimSertifikatMitra({}, fd);
@@ -408,6 +422,21 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
                           className={`mt-0.5 ${inputCls} ${b.pilih && b.email && !EMAIL_OK.test(b.email.trim()) ? "border-red-300" : ""}`}
                         />
                       </label>
+                      <label className="block text-[11px] font-medium text-zinc-500 sm:col-span-2">
+                        CC <span className="font-normal text-zinc-400">(opsional, maks {MAKS_CC} — pisahkan dengan koma)</span>
+                        <input
+                          value={b.cc}
+                          onChange={(e) => ubah(p.certnum, { cc: e.target.value })}
+                          disabled={berjalan}
+                          placeholder="mis. keluarga@contoh.com, kantor@contoh.com"
+                          className={`mt-0.5 ${inputCls} ${
+                            b.pilih &&
+                            (daftarCc(b.cc).length > MAKS_CC || daftarCc(b.cc).some((e) => !EMAIL_OK.test(e)))
+                              ? "border-red-300"
+                              : ""
+                          }`}
+                        />
+                      </label>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                       <label
@@ -516,6 +545,11 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
               Pratinjau untuk {baris[contoh.certnum]?.nama || "penerima"}
               {contohKhusus && <span className="ml-1 font-normal text-emerald-700">(pesan khusus)</span>}
             </p>
+            <p className="mt-1 text-zinc-500">
+              Kepada: {baris[contoh.certnum]?.email || "—"}
+              {daftarCc(baris[contoh.certnum]?.cc ?? "").length > 0 &&
+                ` · CC: ${daftarCc(baris[contoh.certnum].cc).join(", ")}`}
+            </p>
             <p className="mt-1 whitespace-pre-line text-zinc-700 dark:text-zinc-200">{contohPesan}</p>
             <p className="mt-2 text-zinc-500">
               Dikirim dari Pohon Asuh (balasan masuk ke email mitra Anda) bersama ucapan organisasi, tautan
@@ -540,6 +574,8 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
               Kirim sertifikat ke <strong>{belumTerkirim.length}</strong> penerima
               {belumTerkirim.some((p) => baris[p.certnum].kartu) &&
                 ` (${belumTerkirim.filter((p) => baris[p.certnum].kartu).length} dengan kartu ucapan)`}
+              {belumTerkirim.some((p) => daftarCc(baris[p.certnum].cc).length) &&
+                `, ${belumTerkirim.filter((p) => daftarCc(baris[p.certnum].cc).length).length} di antaranya dengan CC`}
               ? Email tidak bisa ditarik setelah terkirim.
             </p>
             <div className="mt-3 flex gap-2">
@@ -581,7 +617,7 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
           </p>
         )}
         <p className="text-[11px] text-zinc-400">
-          Dikirim satu per satu (satu email per penerima). Maksimal {MAKS_HARIAN} email per hari. Kartu ucapan
+          Dikirim satu per satu (satu email per penerima, CC ikut di email yang sama). Maksimal {MAKS_HARIAN} email per hari. Kartu ucapan
           JPG/PNG/PDF maks 5 MB per penerima, tidak disimpan di server.
         </p>
       </aside>

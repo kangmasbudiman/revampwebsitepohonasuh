@@ -82,6 +82,14 @@ export async function kirimSertifikatMitra(
   fd.append("to_email", toEmail);
   fd.append("to_name", toName);
   fd.append("pesan", pesan);
+  // CC (opsional): maks 3 alamat, dipisah koma/spasi. Dicek ulang di backend.
+  const cc = String(formData.get("cc") ?? "")
+    .split(/[\s,;]+/)
+    .filter(Boolean);
+  if (cc.length > 3) return { ok: false, pesan: "CC maksimal 3 alamat email." };
+  const ccSalah = cc.find((e) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
+  if (ccSalah) return { ok: false, pesan: `Email CC tidak valid: ${ccSalah}` };
+  if (cc.length) fd.append("cc", cc.join(","));
   // Kartu ucapan versi mitra (opsional) — dilampirkan ke email, tidak disimpan.
   const kartu = formData.get("kartu");
   if (kartu instanceof File && kartu.size > 0) {
