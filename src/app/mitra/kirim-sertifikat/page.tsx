@@ -1,6 +1,9 @@
 import { requireUser } from "@/lib/guard";
 import { apiGet, apiPost } from "@/lib/api";
-import KirimSertifikatMassal, { type PenerimaSertifikat } from "@/components/mitra/kirim-sertifikat-massal";
+import KirimSertifikatMassal, {
+  type PenerimaSertifikat,
+  type StatusDesain,
+} from "@/components/mitra/kirim-sertifikat-massal";
 import { Send } from "lucide-react";
 
 export const metadata = { title: "Kirim Sertifikat | Pohon Asuh" };
@@ -20,6 +23,18 @@ export default async function MitraKirimSertifikatPage() {
     } catch {
       program = [];
     }
+  }
+  // Status desain sertifikat — email hanya bisa dikirim bila sudah disetujui
+  // admin. "unknown" bila gagal dimuat (backend tetap memeriksa saat kirim).
+  let statusDesain: StatusDesain = "unknown";
+  try {
+    const res = await apiGet<{ value?: string | number; data?: { status?: string } | null }>(
+      `mitrasertifikatdesignget?idmember=${session.userId}`,
+    );
+    const st = res.data?.status;
+    statusDesain = !res.data ? "none" : st === "approved" || st === "pending" || st === "rejected" ? st : "pending";
+  } catch {
+    statusDesain = "unknown";
   }
   const namaProgram = new Map(program.map((p) => [Number(p.id), String(p.nama ?? "")]));
 
@@ -63,7 +78,7 @@ export default async function MitraKirimSertifikatPage() {
         </div>
       </div>
 
-      <KirimSertifikatMassal penerima={penerima} />
+      <KirimSertifikatMassal penerima={penerima} statusDesain={statusDesain} />
     </main>
   );
 }

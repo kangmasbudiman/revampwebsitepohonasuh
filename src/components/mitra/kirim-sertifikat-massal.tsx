@@ -6,6 +6,7 @@ import {
   Eye,
   EyeOff,
   MessageSquareText,
+  ShieldAlert,
   Undo2,
   Loader2,
   Paperclip,
@@ -15,6 +16,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import Link from "next/link";
 import { kirimSertifikatMitra } from "@/lib/actions/mitra-sertifikat";
 import KartuPratinjau from "@/components/mitra/kartu-pratinjau";
 
@@ -24,6 +26,26 @@ export type PenerimaSertifikat = {
   email: string;
   pohon: string[];
   program: string;
+};
+
+export type StatusDesain = "approved" | "pending" | "rejected" | "none" | "unknown";
+
+const INFO_DESAIN: Record<"pending" | "rejected" | "none", { judul: string; isi: string; tombol: string }> = {
+  none: {
+    judul: "Desain sertifikat belum diajukan",
+    isi: "Email sertifikat baru bisa dikirim setelah Anda mengisi Desain Sertifikat (nama organisasi, ucapan, logo) dan desain itu disetujui admin. Pesan dan penerima di bawah tetap bisa disiapkan.",
+    tombol: "Isi Desain Sertifikat",
+  },
+  pending: {
+    judul: "Desain sertifikat menunggu persetujuan admin",
+    isi: "Email sertifikat bisa dikirim setelah admin menyetujui desain Anda. Sambil menunggu, pesan dan penerima di bawah tetap bisa disiapkan.",
+    tombol: "Lihat Desain Sertifikat",
+  },
+  rejected: {
+    judul: "Desain sertifikat ditolak admin",
+    isi: "Perbarui lalu simpan ulang desain sertifikat Anda agar ditinjau kembali. Email sertifikat bisa dikirim setelah desain disetujui.",
+    tombol: "Perbarui Desain Sertifikat",
+  },
 };
 
 type Status = "siap" | "mengirim" | "terkirim" | "gagal" | "dilewati";
@@ -63,7 +85,16 @@ export function isiPesan(template: string, nama: string) {
   return template.replace(/\{nama\}/gi, nama.trim() || "Bapak/Ibu");
 }
 
-export default function KirimSertifikatMassal({ penerima }: { penerima: PenerimaSertifikat[] }) {
+export default function KirimSertifikatMassal({
+  penerima,
+  statusDesain = "unknown",
+}: {
+  penerima: PenerimaSertifikat[];
+  statusDesain?: StatusDesain;
+}) {
+  // Terkunci bila desain jelas belum disetujui; "unknown" tidak dikunci
+  // (backend tetap menolak bila memang belum disetujui).
+  const infoDesain = statusDesain === "approved" || statusDesain === "unknown" ? null : INFO_DESAIN[statusDesain];
   const [baris, setBaris] = useState<Record<string, Baris>>(() =>
     Object.fromEntries(
       penerima.map((p) => [
@@ -272,6 +303,26 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
 
   return (
     <div className="mt-6 space-y-5">
+      {infoDesain && (
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900 dark:bg-amber-950/40"
+        >
+          <div className="flex items-start gap-3">
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden />
+            <div>
+              <p className="font-semibold text-amber-900 dark:text-amber-200">{infoDesain.judul}</p>
+              <p className="mt-0.5 text-sm text-amber-800 dark:text-amber-300">{infoDesain.isi}</p>
+            </div>
+          </div>
+          <Link
+            href="/mitra/desain-sertifikat"
+            className="shrink-0 rounded-xl bg-amber-600 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-amber-700"
+          >
+            {infoDesain.tombol}
+          </Link>
+        </div>
+      )}
       {/* 1. Pesan untuk semua penerima */}
       <section className="rounded-2xl border border-emerald-100 pa-card p-4 shadow-sm sm:p-5 dark:border-night-700">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -599,13 +650,15 @@ export default function KirimSertifikatMassal({ penerima }: { penerima: Penerima
           <button
             type="button"
             onClick={() => setKonfirmasi(true)}
-            disabled={berjalan || belumTerkirim.length === 0 || masalah.length > 0}
+            disabled={berjalan || !!infoDesain || belumTerkirim.length === 0 || masalah.length > 0}
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
           >
             {berjalan ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Send className="h-4 w-4" aria-hidden />}
             {berjalan
               ? "Mengirim…"
-              : belumTerkirim.length > 0
+              : infoDesain
+                ? "Menunggu desain sertifikat disetujui"
+                : belumTerkirim.length > 0
                 ? `Kirim ke ${belumTerkirim.length} penerima`
                 : "Pilih penerima dulu"}
           </button>
