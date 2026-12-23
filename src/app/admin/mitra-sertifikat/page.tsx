@@ -1,8 +1,7 @@
 import Image from "next/image";
 import { apiGet } from "@/lib/api";
 import { requireAdminLevel } from "@/lib/guard";
-import { statusDesainSertifikat } from "@/lib/actions/admin-mitra-sertifikat";
-import { Check, X } from "lucide-react";
+import TombolStatusDesain from "@/components/admin/tombol-status-desain";
 import PratinjauLatarSertifikat from "@/components/mitra/pratinjau-latar-sertifikat";
 
 export const metadata = { title: "Persetujuan Sertifikat Mitra" };
@@ -18,6 +17,12 @@ type Design = {
   status: string;
   approved_at: string | null;
   created_at: string;
+};
+
+const STATUS: Record<string, { label: string; cls: string }> = {
+  pending: { label: "Menunggu persetujuan", cls: "bg-amber-100 text-amber-700" },
+  approved: { label: "Disetujui", cls: "bg-emerald-100 text-emerald-700" },
+  rejected: { label: "Ditolak", cls: "bg-red-100 text-red-700" },
 };
 
 export default async function AdminMitraSertifikatPage() {
@@ -36,11 +41,14 @@ export default async function AdminMitraSertifikatPage() {
     <main className="w-full px-6 py-8 lg:px-10">
       <h1 className="text-2xl font-bold pa-hgrad">Persetujuan Sertifikat Mitra</h1>
       <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-        Tinjau logo dan ucapan mitra sebelum dipakai pada sertifikat.
+        Tinjau logo, ucapan, dan latar sertifikat mitra sebelum dipakai. Setiap kali mitra menyimpan
+        perubahan, statusnya kembali menunggu persetujuan.
       </p>
 
       <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {rows.map((d) => (
+        {[...rows]
+          .sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"))
+          .map((d) => (
           <section key={d.id} className="rounded-2xl border border-emerald-100 pa-card p-5 shadow-sm dark:border-night-700">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -48,25 +56,25 @@ export default async function AdminMitraSertifikatPage() {
                 <p className="text-[11px] text-zinc-400">Mitra: {d.nama_mitra ?? `#${d.mitra_id}`}</p>
               </div>
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                  d.status === "approved"
-                    ? "bg-emerald-100 text-emerald-700"
-                    : d.status === "rejected"
-                      ? "bg-red-100 text-red-700"
-                      : "bg-amber-100 text-amber-700"
-                }`}
+                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${(STATUS[d.status] ?? STATUS.pending).cls}`}
               >
-                {d.status}
+                {(STATUS[d.status] ?? STATUS.pending).label}
               </span>
             </div>
             <div className="mt-4 flex h-28 items-center justify-center rounded-xl border border-emerald-50 bg-white dark:border-night-800 dark:bg-night-950">
               {d.logo_url ? (
                 <Image src={d.logo_url} alt={`Logo ${d.nama_organisasi}`} width={120} height={80} className="h-20 w-auto object-contain" />
               ) : (
-                <span className="text-2xl">🏢</span>
+                <span className="text-xs text-zinc-400">Tanpa logo</span>
               )}
             </div>
             <p className="mt-3 text-xs italic text-zinc-600 dark:text-zinc-300">{d.ucapan || "Tanpa ucapan"}</p>
+            {!d.logo_url && !d.latar_url && (
+              <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800">
+                Mitra belum mengunggah logo maupun latar — sertifikat hanya memakai desain standar dan nama
+                organisasi.
+              </p>
+            )}
             <div className="mt-3">
               <p className="mb-1 flex items-center justify-between text-[11px] font-semibold text-zinc-500">
                 {d.latar_url ? "Latar sertifikat khusus" : "Latar: desain standar"}
@@ -86,28 +94,7 @@ export default async function AdminMitraSertifikatPage() {
                 />
               )}
             </div>
-            <div className="mt-4 flex gap-2">
-              <form action={statusDesainSertifikat}>
-                <input type="hidden" name="id" value={d.id} />
-                <input type="hidden" name="status" value="approved" />
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
-                >
-                  <Check className="h-3.5 w-3.5" /> Setujui
-                </button>
-              </form>
-              <form action={statusDesainSertifikat}>
-                <input type="hidden" name="id" value={d.id} />
-                <input type="hidden" name="status" value="rejected" />
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
-                >
-                  <X className="h-3.5 w-3.5" /> Tolak
-                </button>
-              </form>
-            </div>
+            <TombolStatusDesain id={d.id} status={d.status} />
           </section>
         ))}
         {rows.length === 0 && (

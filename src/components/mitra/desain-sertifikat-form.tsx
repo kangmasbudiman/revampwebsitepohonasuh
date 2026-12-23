@@ -13,14 +13,43 @@ const inputCls =
 const LATAR_MAKS = 3 * 1024 * 1024;
 const LATAR_TIPE = ["image/jpeg", "image/png", "image/webp"];
 
-// Baca ukuran piksel gambar di browser untuk cek rasio sebelum diunggah.
-function ukuranGambar(url: string) {
-  return new Promise<{ w: number; h: number }>((resolve, reject) => {
+const LEBAR_MAKS = 3508; // A4 300 dpi
+
+// Muat gambar di browser untuk cek rasio & kompres sebelum diunggah.
+function muatGambar(url: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
-    img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
+    img.onload = () => resolve(img);
     img.onerror = () => reject(new Error("Gambar tidak bisa dibaca"));
     img.src = url;
   });
+}
+
+// Kecilkan desain besar (mis. PNG A4 300 dpi puluhan MB) menjadi JPG ≤ 3 MB
+// supaya tetap bisa diunggah tanpa mitra perlu mengompres sendiri.
+async function kompresLatar(img: HTMLImageElement, namaAsli: string): Promise<File | null> {
+  const dasar = namaAsli.replace(/\.[^.]+$/, "") || "latar";
+  for (const [lebar, mutu] of [
+    [LEBAR_MAKS, 0.9],
+    [LEBAR_MAKS, 0.8],
+    [2480, 0.85],
+    [2480, 0.75],
+    [1754, 0.85],
+  ] as const) {
+    const w = Math.min(lebar, img.naturalWidth);
+    const h = Math.round((w * img.naturalHeight) / img.naturalWidth);
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.fillStyle = "#ffffff"; // area transparan PNG → putih, bukan hitam
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", mutu));
+    if (blob && blob.size <= LATAR_MAKS) return new File([blob], `${dasar}.jpg`, { type: "image/jpeg" });
+  }
+  return null;
 }
 
 export default function DesainSertifikatForm({
@@ -49,6 +78,8 @@ export default function DesainSertifikatForm({
   const [hapusLatar, setHapusLatar] = useState(false);
   const [latarBaru, setLatarBaru] = useState<string | null>(null);
   const [latarError, setLatarError] = useState<string | null>(null);
+  const [latarInfo, setLatarInfo] = useState<string | null>(null);
+  const [memproses, setMemproses] = useState(false);
   const [tampilArea, setTampilArea] = useState(true);
   const latarInput = useRef<HTMLInputElement>(null);
 
@@ -73,31 +104,48 @@ export default function DesainSertifikatForm({
 
   const pilihLatar = async (file: File | null) => {
     setLatarError(null);
+    setLatarInfo(null);
     if (!file) return batalLatar();
     const tolak = (pesan: string) => {
       setLatarError(pesan);
       batalLatar();
     };
     if (!LATAR_TIPE.includes(file.type)) return tolak("Latar harus berupa JPG, PNG, atau WebP.");
-    if (file.size > LATAR_MAKS) return tolak("Ukuran latar maksimal 3 MB — kompres dulu gambarnya.");
-    const url = URL.createObjectURL(file);
+    if (file.size > 40 * 1024 * 1024) return tolak("File terlalu besar (maks 40 MB sebelum dikompres).");
+    const urlAsli = URL.createObjectURL(file);
+    setMemproses(true);
     try {
-      const { w, h } = await ukuranGambar(url);
+      const img = await muatGambar(urlAsli);
+      const w = img.naturalWidth;
+      const h = img.naturalHeight;
       const rasio = w / h;
-      if (w < 1200) {
-        URL.revokeObjectURL(url);
-        return tolak(`Lebar gambar ${w} px — minimal 1200 px agar tajam saat dicetak.`);
-      }
+      if (w < 1200) return tolak(`Lebar gambar ${w} px — minimal 1200 px agar tajam saat dicetak.`);
       if (rasio < 1.34 || rasio > 1.49) {
-        URL.revokeObjectURL(url);
         return tolak(`Ukuran ${w}×${h} px bukan rasio A4 landscape. Gunakan mis. 3508×2480 atau 1754×1240 px.`);
       }
+      let pakai = file;
+      if (file.size > LATAR_MAKS || w > LEBAR_MAKS) {
+        const kecil = await kompresLatar(img, file.name);
+        if (!kecil) return tolak("Gambar terlalu besar dan gagal dikompres — kecilkan dulu ke ≤ 3 MB.");
+        pakai = kecil;
+        setLatarInfo(
+          `Dikompres otomatis: ${(file.size / 1048576).toFixed(1)} MB → ${(kecil.size / 1048576).toFixed(1)} MB (JPG).`,
+        );
+      }
+      // Pasang file final ke input supaya ikut terkirim saat Simpan.
+      if (latarInput.current && pakai !== file) {
+        const dt = new DataTransfer();
+        dt.items.add(pakai);
+        latarInput.current.files = dt.files;
+      }
+      setHapusLatar(false);
+      gantiUrl(URL.createObjectURL(pakai));
     } catch {
-      URL.revokeObjectURL(url);
-      return tolak("Gambar tidak bisa dibaca.");
+      tolak("Gambar tidak bisa dibaca.");
+    } finally {
+      URL.revokeObjectURL(urlAsli);
+      setMemproses(false);
     }
-    setHapusLatar(false);
-    gantiUrl(url);
   };
 
   const latarTampil = latarBaru ?? (!hapusLatar && latarUrl ? latarUrl : latarBawaan);
@@ -162,7 +210,7 @@ export default function DesainSertifikatForm({
           </label>
           <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
             Desain sertifikat versi organisasi Anda. JPG/PNG/WebP landscape rasio A4 (mis. 3508×2480 atau
-            1754×1240 px), maks 3 MB. Biarkan <strong>area teks</strong> (kotak merah di pratinjau) polos/terang
+            1754×1240 px). File besar dikompres otomatis. Biarkan <strong>area teks</strong> (kotak merah di pratinjau) polos/terang
             karena nama, lokasi, dan daftar pohon dicetak di sana. Tanpa latar, sertifikat memakai desain
             standar Pohon Asuh.
           </p>
@@ -185,7 +233,9 @@ export default function DesainSertifikatForm({
               </button>
             )}
           </div>
+          {memproses && <p className="mt-2 text-xs text-zinc-500">Memeriksa & menyiapkan gambar…</p>}
           {latarError && <p className="mt-2 text-xs font-medium text-red-600">{latarError}</p>}
+          {latarInfo && <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">{latarInfo}</p>}
           {latarUrl && !latarBaru && (
             <label className="mt-2 inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-300">
               <input
@@ -224,6 +274,27 @@ export default function DesainSertifikatForm({
           <p className="mt-1 text-[11px] text-zinc-400">Maksimal 200 karakter.</p>
         </div>
 
+        <ul className="space-y-1 rounded-lg bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:bg-night-900 dark:text-zinc-300">
+          <li className="font-semibold">Yang akan disimpan:</li>
+          <li>
+            • Latar:{" "}
+            {latarBaru ? (
+              <span className="font-medium text-emerald-700 dark:text-emerald-300">latar baru diunggah</span>
+            ) : hapusLatar ? (
+              "dihapus, kembali ke desain standar"
+            ) : latarUrl ? (
+              "tetap memakai latar saat ini"
+            ) : (
+              "desain standar (tidak ada latar khusus)"
+            )}
+            {latarError && (
+              <span className="block font-medium text-red-600">
+                File latar yang dipilih ditolak dan tidak ikut tersimpan — pilih ulang gambarnya.
+              </span>
+            )}
+          </li>
+          <li>• Logo: {hapusLogo ? <span className="text-amber-700">dihapus</span> : logoUrl ? "tetap / diganti bila memilih file baru" : "sesuai file yang dipilih (bila ada)"}</li>
+        </ul>
         {state.pesan && (
           <p
             className={`rounded-lg px-3 py-2 text-sm ${
@@ -236,7 +307,7 @@ export default function DesainSertifikatForm({
         <div>
           <button
             type="submit"
-            disabled={pending}
+            disabled={pending || memproses}
             className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
           >
             {pending ? "Menyimpan…" : "Simpan Desain"}
