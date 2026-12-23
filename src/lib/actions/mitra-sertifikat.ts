@@ -2,13 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/guard";
-import { apiGet, apiPostForm, apiPostFormLax } from "@/lib/api";
+import { apiGet, apiPostFormLax } from "@/lib/api";
 
 export type MitraSertifikatState = { ok?: boolean; pesan?: string };
 
 export type DesainSertifikat = {
   id?: number;
   logo_url: string | null;
+  latar_url?: string | null;
   nama_organisasi: string | null;
   ucapan: string | null;
   status: "pending" | "approved" | "rejected" | null;
@@ -42,10 +43,21 @@ export async function simpanDesainSertifikat(
   fd.append("ucapan", ucapan);
   const logo = formData.get("logo");
   if (logo instanceof File && logo.size > 0) fd.append("logo", logo);
+  // Latar sertifikat khusus mitra (opsional) — rasio & ukuran dicek ulang di backend.
+  const latar = formData.get("latar");
+  if (latar instanceof File && latar.size > 0) {
+    if (latar.size > 3 * 1024 * 1024) return { ok: false, pesan: "Ukuran latar sertifikat maksimal 3 MB." };
+    if (!["image/jpeg", "image/png", "image/webp"].includes(latar.type)) {
+      return { ok: false, pesan: "Latar sertifikat harus berupa JPG, PNG, atau WebP." };
+    }
+    fd.append("latar", latar);
+  }
+  if (formData.get("hapus_logo")) fd.append("hapus_logo", "1");
+  if (formData.get("hapus_latar")) fd.append("hapus_latar", "1");
 
   let pesan = "Desain tersimpan, menunggu persetujuan admin.";
   try {
-    const res = await apiPostForm<{ value?: string | number; pesan?: string }>(
+    const res = await apiPostFormLax<{ value?: string | number; pesan?: string }>(
       "mitrasertifikatdesignsimpan",
       fd,
     );

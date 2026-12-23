@@ -3,6 +3,7 @@ import { apiGet } from "@/lib/api";
 import { requireAdminLevel } from "@/lib/guard";
 import { statusDesainSertifikat } from "@/lib/actions/admin-mitra-sertifikat";
 import { Check, X } from "lucide-react";
+import PratinjauLatarSertifikat from "@/components/mitra/pratinjau-latar-sertifikat";
 
 export const metadata = { title: "Persetujuan Sertifikat Mitra" };
 
@@ -11,6 +12,7 @@ type Design = {
   mitra_id: number;
   nama_mitra: string | null;
   logo_url: string | null;
+  latar_url?: string | null;
   nama_organisasi: string | null;
   ucapan: string | null;
   status: string;
@@ -65,6 +67,25 @@ export default async function AdminMitraSertifikatPage() {
               )}
             </div>
             <p className="mt-3 text-xs italic text-zinc-600 dark:text-zinc-300">{d.ucapan || "Tanpa ucapan"}</p>
+            <div className="mt-3">
+              <p className="mb-1 flex items-center justify-between text-[11px] font-semibold text-zinc-500">
+                {d.latar_url ? "Latar sertifikat khusus" : "Latar: desain standar"}
+                {d.latar_url && (
+                  <a href={d.latar_url} target="_blank" rel="noopener noreferrer" className="font-normal text-emerald-700 underline">
+                    Buka ukuran penuh
+                  </a>
+                )}
+              </p>
+              {d.latar_url && (
+                <PratinjauLatarSertifikat
+                  latarUrl={d.latar_url}
+                  logoUrl={d.logo_url}
+                  nama={d.nama_organisasi ?? ""}
+                  ucapan={d.ucapan ?? ""}
+                  tampilArea={false}
+                />
+              )}
+            </div>
             <div className="mt-4 flex gap-2">
               <form action={statusDesainSertifikat}>
                 <input type="hidden" name="id" value={d.id} />

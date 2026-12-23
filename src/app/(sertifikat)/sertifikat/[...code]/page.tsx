@@ -169,17 +169,29 @@ export default async function CertificatePage(props: PageProps<"/sertifikat/[...
     null;
 
   // Logo & ucapan mitra (harus sudah disetujui admin).
-  let mitraDesign: { logo_url: string | null; nama_organisasi: string | null; ucapan: string | null } | null = null;
+  let mitraDesign: {
+    logo_url: string | null;
+    latar_url: string | null;
+    nama_organisasi: string | null;
+    ucapan: string | null;
+  } | null = null;
   try {
     const mitraId = s.mitra_id ? Number(s.mitra_id) : 0;
     if (mitraId) {
       const res = await apiGet<{
         value?: string | number;
-        data?: { status?: string; logo_url?: string | null; nama_organisasi?: string | null; ucapan?: string | null } | null;
+        data?: {
+          status?: string;
+          logo_url?: string | null;
+          latar_url?: string | null;
+          nama_organisasi?: string | null;
+          ucapan?: string | null;
+        } | null;
       }>(`mitrasertifikatdesignget?mitra_id=${mitraId}`);
       if (res.data?.status === "approved") {
         mitraDesign = {
           logo_url: res.data.logo_url ?? null,
+          latar_url: res.data.latar_url ?? null,
           nama_organisasi: res.data.nama_organisasi ?? null,
           ucapan: res.data.ucapan ?? null,
         };
@@ -189,10 +201,15 @@ export default async function CertificatePage(props: PageProps<"/sertifikat/[...
     // fallback tanpa identitas mitra
   }
 
-  // Latar sertifikat hanya dari template sertifikat: pilihan eksplisit (?tpl),
-  // lalu template utama, lalu bawaan. Desain tagging (papan) program/mitra/
+  // Latar sertifikat: pilihan eksplisit (?tpl), lalu latar khusus mitra yang
+  // sudah disetujui admin, lalu template utama, lalu bawaan. Desain tagging (papan) program/mitra/
   // global sengaja TIDAK dipakai di sini — formatnya papan, bukan sertifikat.
-  const backgroundSrc = terpilih?.imageUrl ?? "/images/sertifikat/bg.png";
+  const pilihEksplisit = templates.find((tpl) => tpl.id === tplParam) ?? null;
+  const backgroundSrc =
+    pilihEksplisit?.imageUrl ??
+    mitraDesign?.latar_url ??
+    terpilih?.imageUrl ??
+    "/images/sertifikat/bg.png";
 
   const jml = Number(s.jml_pohon) || 1;
   const desaTampil = s.desa_label || s.desa || "";
@@ -459,7 +476,12 @@ export default async function CertificatePage(props: PageProps<"/sertifikat/[...
         <TemplateShare
           templates={templates}
           certnum={s.certnum ?? ""}
-          terpilihId={terpilih?.id ?? null}
+          terpilihId={pilihEksplisit?.id ?? (mitraDesign?.latar_url ? null : (terpilih?.id ?? null))}
+          latarMitra={
+            mitraDesign?.latar_url
+              ? { url: mitraDesign.latar_url, nama: mitraDesign.nama_organisasi || "Desain mitra" }
+              : null
+          }
           lang={lang}
         />
       )}

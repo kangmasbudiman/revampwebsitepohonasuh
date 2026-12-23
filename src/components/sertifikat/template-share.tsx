@@ -16,11 +16,14 @@ export default function TemplateShare({
   certnum,
   terpilihId,
   lang,
+  latarMitra = null,
 }: {
   templates: ApiTemplateSertifikat[];
   certnum: string;
   terpilihId: number | null;
   lang: "id" | "en";
+  /** Latar khusus mitra (sudah disetujui) — menggantikan tile "bawaan". */
+  latarMitra?: { url: string; nama: string } | null;
 }) {
   const { dict } = useI18n();
   const t = dict.sertifikat;
@@ -80,20 +83,23 @@ export default function TemplateShare({
         <button type="button" onClick={() => pilih(null)} className="group text-left">
           <div className={tileCls(terpilihId === null)}>
             <Image
-              src="/images/sertifikat/bg.png"
-              alt={t.templateDefault}
+              src={latarMitra?.url ?? "/images/sertifikat/bg.png"}
+              alt={latarMitra?.nama ?? t.templateDefault}
               fill
               sizes="96px"
               className="object-cover"
             />
-            {!adaUtama && (
+            {(latarMitra || !adaUtama) && (
               <span className="absolute top-1 left-1 rounded-full bg-emerald-600/90 px-1.5 py-0.5 text-[9px] font-semibold text-white">
                 {t.templateUtamaBadge}
               </span>
             )}
           </div>
-          <p className="mt-1 w-24 truncate text-center text-[11px] font-medium text-zinc-600">
-            {t.templateDefault}
+          <p
+            className="mt-1 w-24 truncate text-center text-[11px] font-medium text-zinc-600"
+            title={latarMitra?.nama ?? t.templateDefault}
+          >
+            {latarMitra?.nama ?? t.templateDefault}
           </p>
         </button>
         {templates.map((tpl) => (
@@ -110,7 +116,7 @@ export default function TemplateShare({
               ) : (
                 <span className="flex h-full w-full items-center justify-center bg-zinc-100 text-lg">🖼️</span>
               )}
-              {tpl.utama && (
+              {tpl.utama && !latarMitra && (
                 <span className="absolute top-1 left-1 rounded-full bg-emerald-600/90 px-1.5 py-0.5 text-[9px] font-semibold text-white">
                   {t.templateUtamaBadge}
                 </span>
