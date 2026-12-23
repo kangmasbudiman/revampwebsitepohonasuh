@@ -172,6 +172,7 @@ export default async function CertificatePage(props: PageProps<"/sertifikat/[...
   let mitraDesign: {
     logo_url: string | null;
     latar_url: string | null;
+    logo_pos: { x: number; y: number; w: number } | null;
     nama_organisasi: string | null;
     ucapan: string | null;
   } | null = null;
@@ -184,6 +185,9 @@ export default async function CertificatePage(props: PageProps<"/sertifikat/[...
           status?: string;
           logo_url?: string | null;
           latar_url?: string | null;
+          logo_x?: number | string | null;
+          logo_y?: number | string | null;
+          logo_w?: number | string | null;
           nama_organisasi?: string | null;
           ucapan?: string | null;
         } | null;
@@ -192,6 +196,10 @@ export default async function CertificatePage(props: PageProps<"/sertifikat/[...
         mitraDesign = {
           logo_url: res.data.logo_url ?? null,
           latar_url: res.data.latar_url ?? null,
+          logo_pos:
+            res.data.logo_x != null && res.data.logo_y != null && res.data.logo_w != null
+              ? { x: Number(res.data.logo_x), y: Number(res.data.logo_y), w: Number(res.data.logo_w) }
+              : null,
           nama_organisasi: res.data.nama_organisasi ?? null,
           ucapan: res.data.ucapan ?? null,
         };
@@ -397,7 +405,21 @@ export default async function CertificatePage(props: PageProps<"/sertifikat/[...
             <img
               src={mitraDesign.logo_url}
               alt={mitraDesign.nama_organisasi ?? "Logo mitra"}
-              className="absolute left-[3%] top-[3%] max-h-[9%] max-w-[22%] object-contain"
+              // Posisi diatur mitra (persen lembar) atau bawaan pojok kiri atas.
+              className={
+                mitraDesign.logo_pos
+                  ? "absolute h-auto"
+                  : "absolute left-[3%] top-[3%] max-h-[9%] max-w-[22%] object-contain"
+              }
+              style={
+                mitraDesign.logo_pos
+                  ? {
+                      left: `${mitraDesign.logo_pos.x}%`,
+                      top: `${mitraDesign.logo_pos.y}%`,
+                      width: `${mitraDesign.logo_pos.w}%`,
+                    }
+                  : undefined
+              }
             />
           )}
           <p className="absolute top-[2.27%] right-[2.66%] font-[family-name:var(--font-cert-sans)] text-[1.45cqw] text-[#208745]">

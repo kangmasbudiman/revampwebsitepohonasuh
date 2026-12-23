@@ -54,6 +54,11 @@ export default async function MitraDesainSertifikatPage() {
           ucapan={design?.ucapan ?? ""}
           logoUrl={design?.logo_url ?? null}
           latarUrl={design?.latar_url ?? null}
+          logoPosisi={
+            design?.logo_x != null && design?.logo_y != null && design?.logo_w != null
+              ? { x: Number(design.logo_x), y: Number(design.logo_y), w: Number(design.logo_w) }
+              : null
+          }
           latarBawaan={latarBawaan}
         />
       </section>

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { apiGet } from "@/lib/api";
+import { apiGet, mapTemplatesertifikatList } from "@/lib/api";
 import { requireAdminLevel } from "@/lib/guard";
 import TombolStatusDesain from "@/components/admin/tombol-status-desain";
 import PratinjauLatarSertifikat from "@/components/mitra/pratinjau-latar-sertifikat";
@@ -12,6 +12,9 @@ type Design = {
   nama_mitra: string | null;
   logo_url: string | null;
   latar_url?: string | null;
+  logo_x?: number | string | null;
+  logo_y?: number | string | null;
+  logo_w?: number | string | null;
   nama_organisasi: string | null;
   ucapan: string | null;
   status: string;
@@ -35,6 +38,15 @@ export default async function AdminMitraSertifikatPage() {
     rows = Array.isArray(res.data) ? res.data : [];
   } catch {
     rows = [];
+  }
+  let latarBawaan = "/images/sertifikat/bg.png";
+  try {
+    const tpl = mapTemplatesertifikatList(await apiGet<Record<string, unknown>[]>("templatelist")).find(
+      (t) => t.aktif && t.utama,
+    );
+    if (tpl?.imageUrl) latarBawaan = tpl.imageUrl;
+  } catch {
+    // pakai bawaan
   }
 
   return (
@@ -78,15 +90,21 @@ export default async function AdminMitraSertifikatPage() {
             <div className="mt-3">
               <p className="mb-1 flex items-center justify-between text-[11px] font-semibold text-zinc-500">
                 {d.latar_url ? "Latar sertifikat khusus" : "Latar: desain standar"}
+                {d.logo_w != null && " · posisi logo diatur mitra"}
                 {d.latar_url && (
                   <a href={d.latar_url} target="_blank" rel="noopener noreferrer" className="font-normal text-emerald-700 underline">
                     Buka ukuran penuh
                   </a>
                 )}
               </p>
-              {d.latar_url && (
+              {(d.latar_url || d.logo_url) && (
                 <PratinjauLatarSertifikat
-                  latarUrl={d.latar_url}
+                  latarUrl={d.latar_url || latarBawaan}
+                  logoPos={
+                    d.logo_x != null && d.logo_y != null && d.logo_w != null
+                      ? { x: Number(d.logo_x), y: Number(d.logo_y), w: Number(d.logo_w) }
+                      : null
+                  }
                   logoUrl={d.logo_url}
                   nama={d.nama_organisasi ?? ""}
                   ucapan={d.ucapan ?? ""}

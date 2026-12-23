@@ -2,10 +2,13 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ImageIcon, X } from "lucide-react";
+import { ImageIcon, RotateCcw, TriangleAlert, X } from "lucide-react";
 import { simpanDesainSertifikat, type MitraSertifikatState } from "@/lib/actions/mitra-sertifikat";
 import FileInput from "@/components/file-input";
-import PratinjauLatarSertifikat from "@/components/mitra/pratinjau-latar-sertifikat";
+import PratinjauLatarSertifikat, {
+  logoMenimpaTeks,
+  type PosisiLogo,
+} from "@/components/mitra/pratinjau-latar-sertifikat";
 
 const inputCls =
   "mt-1 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:border-night-700 dark:bg-night-950 dark:text-zinc-100";
@@ -56,6 +59,7 @@ export default function DesainSertifikatForm({
   nama,
   ucapan,
   logoUrl,
+  logoPosisi = null,
   latarUrl,
   latarBawaan,
 }: {
@@ -63,6 +67,8 @@ export default function DesainSertifikatForm({
   ucapan: string;
   logoUrl: string | null;
   latarUrl: string | null;
+  /** Posisi logo tersimpan (persen); null = pojok kiri atas bawaan. */
+  logoPosisi?: PosisiLogo | null;
   /** Latar template utama — dipakai bila mitra tidak punya latar sendiri. */
   latarBawaan: string;
 }) {
@@ -75,6 +81,25 @@ export default function DesainSertifikatForm({
   const [namaIsi, setNamaIsi] = useState(nama);
   const [ucapanIsi, setUcapanIsi] = useState(ucapan);
   const [hapusLogo, setHapusLogo] = useState(false);
+  const [logoPos, setLogoPos] = useState<PosisiLogo | null>(logoPosisi);
+  const [tinggiLogo, setTinggiLogo] = useState(0);
+  const [logoBaru, setLogoBaru] = useState<string | null>(null);
+  const logoBaruRef = useRef<string | null>(null);
+  useEffect(
+    () => () => {
+      if (logoBaruRef.current) URL.revokeObjectURL(logoBaruRef.current);
+    },
+    [],
+  );
+  const gantiLogoBaru = (file: File | null) => {
+    if (logoBaruRef.current) URL.revokeObjectURL(logoBaruRef.current);
+    const url = file ? URL.createObjectURL(file) : null;
+    logoBaruRef.current = url;
+    setLogoBaru(url);
+    if (file) setHapusLogo(false);
+  };
+  const logoTampil = logoBaru ?? (hapusLogo ? null : logoUrl);
+  const menimpa = !!logoTampil && !!logoPos && logoMenimpaTeks(logoPos, tinggiLogo);
   const [hapusLatar, setHapusLatar] = useState(false);
   const [latarBaru, setLatarBaru] = useState<string | null>(null);
   const [latarError, setLatarError] = useState<string | null>(null);
@@ -178,7 +203,7 @@ export default function DesainSertifikatForm({
             Logo kecil di pojok kiri atas sertifikat — bukan desain sertifikat utuh.
           </p>
           <div className="mt-1">
-            <FileInput name="logo" maxBytes={2 * 1024 * 1024} />
+            <FileInput name="logo" maxBytes={2 * 1024 * 1024} onFileChange={gantiLogoBaru} />
           </div>
           {logoUrl && (
             <div className="mt-2 flex items-center gap-3">
@@ -293,6 +318,7 @@ export default function DesainSertifikatForm({
               </span>
             )}
           </li>
+          <li>• Posisi logo: {logoPos ? `diatur (${logoPos.x.toFixed(0)}%, ${logoPos.y.toFixed(0)}%, lebar ${logoPos.w.toFixed(0)}%)` : "bawaan (pojok kiri atas)"}</li>
           <li>• Logo: {hapusLogo ? <span className="text-amber-700">dihapus</span> : logoUrl ? "tetap / diganti bila memilih file baru" : "sesuai file yang dipilih (bila ada)"}</li>
         </ul>
         {state.pesan && (
@@ -337,11 +363,45 @@ export default function DesainSertifikatForm({
         </div>
         <PratinjauLatarSertifikat
           latarUrl={latarTampil}
-          logoUrl={hapusLogo ? null : logoUrl}
+          logoUrl={logoTampil}
           nama={namaIsi}
           ucapan={ucapanIsi}
           tampilArea={tampilArea}
+          logoPos={logoPos}
+          onLogo={setLogoPos}
+          onTinggiLogo={setTinggiLogo}
         />
+        {logoPos && (
+          <>
+            <input type="hidden" name="logo_x" value={logoPos.x.toFixed(2)} />
+            <input type="hidden" name="logo_y" value={logoPos.y.toFixed(2)} />
+            <input type="hidden" name="logo_w" value={logoPos.w.toFixed(2)} />
+          </>
+        )}
+        {logoTampil ? (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
+            <span>
+              Geser logo untuk memindahkan, tarik kotak hijau di pojok kanan bawah untuk mengubah ukuran.
+            </span>
+            {logoPos && (
+              <button
+                type="button"
+                onClick={() => setLogoPos(null)}
+                className="inline-flex items-center gap-1 font-semibold text-emerald-700 underline dark:text-emerald-300"
+              >
+                <RotateCcw className="h-3 w-3" aria-hidden /> Kembalikan posisi awal
+              </button>
+            )}
+          </div>
+        ) : (
+          <p className="mt-2 text-[11px] text-zinc-500">Unggah logo untuk mengatur posisinya di sertifikat.</p>
+        )}
+        {menimpa && (
+          <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+            <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            Logo berada di area teks — bisa menutupi nama, lokasi, atau daftar pohon pengadopsi.
+          </p>
+        )}
         <p className="mt-2 text-[11px] text-zinc-500">
           Teks di atas hanya contoh. Posisi dan ukurannya sama dengan sertifikat asli.
         </p>

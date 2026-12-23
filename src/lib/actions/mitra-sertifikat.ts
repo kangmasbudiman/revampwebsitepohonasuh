@@ -10,6 +10,9 @@ export type DesainSertifikat = {
   id?: number;
   logo_url: string | null;
   latar_url?: string | null;
+  logo_x?: number | null;
+  logo_y?: number | null;
+  logo_w?: number | null;
   nama_organisasi: string | null;
   ucapan: string | null;
   status: "pending" | "approved" | "rejected" | null;
@@ -51,6 +54,13 @@ export async function simpanDesainSertifikat(
       return { ok: false, pesan: "Latar sertifikat harus berupa JPG, PNG, atau WebP." };
     }
     fd.append("latar", latar);
+  }
+  // Posisi logo (persen lembar) — dikirim hanya bila ketiganya angka valid.
+  const pos = ["logo_x", "logo_y", "logo_w"].map((k) => Number(formData.get(k)));
+  if (pos.every((v) => Number.isFinite(v)) && formData.get("logo_w")) {
+    fd.append("logo_x", String(pos[0]));
+    fd.append("logo_y", String(pos[1]));
+    fd.append("logo_w", String(pos[2]));
   }
   if (formData.get("hapus_logo")) fd.append("hapus_logo", "1");
   if (formData.get("hapus_latar")) fd.append("hapus_latar", "1");
