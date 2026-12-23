@@ -2,7 +2,7 @@ import Image from "next/image";
 import { apiGet, mapTemplatesertifikatList } from "@/lib/api";
 import { requireAdminLevel } from "@/lib/guard";
 import TombolStatusDesain from "@/components/admin/tombol-status-desain";
-import PratinjauLatarSertifikat from "@/components/mitra/pratinjau-latar-sertifikat";
+import PratinjauSertifikatBesar from "@/components/admin/pratinjau-sertifikat-besar";
 
 export const metadata = { title: "Persetujuan Sertifikat Mitra" };
 
@@ -97,20 +97,19 @@ export default async function AdminMitraSertifikatPage() {
                   </a>
                 )}
               </p>
-              {(d.latar_url || d.logo_url) && (
-                <PratinjauLatarSertifikat
-                  latarUrl={d.latar_url || latarBawaan}
-                  logoPos={
-                    d.logo_x != null && d.logo_y != null && d.logo_w != null
-                      ? { x: Number(d.logo_x), y: Number(d.logo_y), w: Number(d.logo_w) }
-                      : null
-                  }
-                  logoUrl={d.logo_url}
-                  nama={d.nama_organisasi ?? ""}
-                  ucapan={d.ucapan ?? ""}
-                  tampilArea={false}
-                />
-              )}
+              <PratinjauSertifikatBesar
+                judul={d.nama_organisasi || d.nama_mitra || `Mitra #${d.mitra_id}`}
+                latarUrl={d.latar_url || latarBawaan}
+                logoUrl={d.logo_url}
+                logoPos={
+                  d.logo_x != null && d.logo_y != null && d.logo_w != null
+                    ? { x: Number(d.logo_x), y: Number(d.logo_y), w: Number(d.logo_w) }
+                    : null
+                }
+                nama={d.nama_organisasi ?? ""}
+                ucapan={d.ucapan ?? ""}
+              />
+              <p className="mt-1 text-[10px] text-zinc-400">Klik pratinjau untuk melihat ukuran besar.</p>
             </div>
             <TombolStatusDesain id={d.id} status={d.status} />
           </section>

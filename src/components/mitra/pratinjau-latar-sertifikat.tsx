@@ -28,7 +28,6 @@ const batas = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
 export default function PratinjauLatarSertifikat({
   latarUrl,
   logoUrl,
-  nama,
   ucapan,
   tampilArea,
   logoPos = null,
@@ -37,7 +36,8 @@ export default function PratinjauLatarSertifikat({
 }: {
   latarUrl: string;
   logoUrl: string | null;
-  nama: string;
+  /** Nama organisasi (tidak tampil di lembar; dipertahankan untuk kompatibilitas). */
+  nama?: string;
   ucapan: string;
   tampilArea: boolean;
   logoPos?: PosisiLogo | null;
@@ -143,9 +143,10 @@ export default function PratinjauLatarSertifikat({
         <br />
         ABC002 · Jelutung
       </p>
-      {(ucapan || nama) && (
+      {/* Sama dengan sertifikat asli: baris ucapan hanya tampil bila diisi. */}
+      {ucapan.trim() && (
         <p className="absolute bottom-[3%] left-[23.91%] w-[68%] text-[1.2cqw] italic leading-[1.25] text-[#3f3e3e]">
-          {ucapan || `Dari ${nama}`}
+          {ucapan}
         </p>
       )}
 
