@@ -3,6 +3,7 @@ import { apiGet, apiPost } from "@/lib/api";
 import KirimSertifikatMassal, {
   type PenerimaSertifikat,
   type StatusDesain,
+  type KuotaEmail,
 } from "@/components/mitra/kirim-sertifikat-massal";
 import { Send } from "lucide-react";
 
@@ -35,6 +36,16 @@ export default async function MitraKirimSertifikatPage() {
     statusDesain = !res.data ? "none" : st === "approved" || st === "pending" || st === "rejected" ? st : "pending";
   } catch {
     statusDesain = "unknown";
+  }
+  // Kuota email sertifikat hari ini (batas diatur admin).
+  let kuota: KuotaEmail | null = null;
+  try {
+    const res = await apiGet<{ value?: string | number; data?: KuotaEmail }>(
+      `mitrasertifikat/kuota?idmember=${session.userId}`,
+    );
+    if (Number(res.value) === 200 && res.data) kuota = res.data;
+  } catch {
+    kuota = null;
   }
   const namaProgram = new Map(program.map((p) => [Number(p.id), String(p.nama ?? "")]));
 
@@ -78,7 +89,7 @@ export default async function MitraKirimSertifikatPage() {
         </div>
       </div>
 
-      <KirimSertifikatMassal penerima={penerima} statusDesain={statusDesain} />
+      <KirimSertifikatMassal penerima={penerima} statusDesain={statusDesain} kuota={kuota} />
     </main>
   );
 }

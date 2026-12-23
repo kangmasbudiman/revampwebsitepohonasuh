@@ -65,7 +65,6 @@ type Baris = {
 };
 
 const MAKS_PESAN = 300;
-const MAKS_HARIAN = 20;
 const KARTU_MAKS = 5 * 1024 * 1024;
 const KARTU_TIPE = ["image/jpeg", "image/png", "application/pdf"];
 const TOKEN = "{nama}";
@@ -85,12 +84,17 @@ export function isiPesan(template: string, nama: string) {
   return template.replace(/\{nama\}/gi, nama.trim() || "Bapak/Ibu");
 }
 
+/** Kuota email sertifikat hari ini (diatur admin). null = gagal dimuat. */
+export type KuotaEmail = { batas: number; terpakai: number; sisa: number };
+
 export default function KirimSertifikatMassal({
   penerima,
   statusDesain = "unknown",
+  kuota = null,
 }: {
   penerima: PenerimaSertifikat[];
   statusDesain?: StatusDesain;
+  kuota?: KuotaEmail | null;
 }) {
   // Terkunci bila desain jelas belum disetujui; "unknown" tidak dikunci
   // (backend tetap menolak bila memang belum disetujui).
@@ -120,6 +124,8 @@ export default function KirimSertifikatMassal({
   const [berjalan, setBerjalan] = useState(false);
   const [konfirmasi, setKonfirmasi] = useState(false);
   const [ringkasan, setRingkasan] = useState<string | null>(null);
+  // Sisa kuota hari ini — berkurang di layar setiap email terkirim.
+  const [sisaKuota, setSisaKuota] = useState<number | null>(kuota ? kuota.sisa : null);
   const pesanRef = useRef<HTMLTextAreaElement>(null);
   // Posisi kursor setelah "Sisipkan nama" — diterapkan setelah React
   // memperbarui isi textarea (kalau langsung, kursor ikut ter-reset).
@@ -235,8 +241,10 @@ export default function KirimSertifikatMassal({
       masalah.push(`${p.certnum}: pesan melebihi ${MAKS_PESAN} karakter setelah nama diisi.`);
     }
   }
-  if (belumTerkirim.length > MAKS_HARIAN) {
-    masalah.push(`Maksimal ${MAKS_HARIAN} email per hari — kurangi pilihan menjadi ${MAKS_HARIAN} penerima.`);
+  if (sisaKuota !== null && sisaKuota <= 0 && belumTerkirim.length > 0) {
+    masalah.push(`Kuota email hari ini sudah habis (batas ${kuota?.batas} email per hari). Coba lagi besok.`);
+  } else if (sisaKuota !== null && belumTerkirim.length > sisaKuota) {
+    masalah.push(`Sisa kuota hari ini ${sisaKuota} email — kurangi pilihan menjadi ${sisaKuota} penerima.`);
   }
 
   const contoh = dipilih[0];
@@ -276,11 +284,15 @@ export default function KirimSertifikatMassal({
         const res = await kirimSertifikatMitra({}, fd);
         if (res.ok) {
           ok++;
+          setSisaKuota((n) => (n === null ? n : Math.max(0, n - 1)));
           ubah(p.certnum, { status: "terkirim", pesan: res.pesan ?? "Terkirim." });
         } else {
           gagal++;
           ubah(p.certnum, { status: "gagal", pesan: res.pesan ?? "Gagal dikirim." });
-          if (/batas/i.test(res.pesan ?? "")) berhenti = true;
+          if (/batas/i.test(res.pesan ?? "")) {
+            berhenti = true;
+            setSisaKuota((n) => (n === null ? n : 0));
+          }
         }
       } catch {
         gagal++;
@@ -664,13 +676,21 @@ export default function KirimSertifikatMassal({
           </button>
         )}
 
+        {kuota && sisaKuota !== null && (
+          <p
+            className={`rounded-lg px-3 py-2 text-xs ${sisaKuota > 0 ? "bg-zinc-50 text-zinc-600 dark:bg-night-800 dark:text-zinc-300" : "bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"}`}
+          >
+            Sisa kuota hari ini: <strong>{sisaKuota}</strong> dari {kuota.batas} email
+            {sisaKuota <= 0 && " — kuota kembali penuh besok"}.
+          </p>
+        )}
         {ringkasan && (
           <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-night-800 dark:text-emerald-200">
             {ringkasan}
           </p>
         )}
         <p className="text-[11px] text-zinc-400">
-          Dikirim satu per satu (satu email per penerima, CC ikut di email yang sama). Maksimal {MAKS_HARIAN} email per hari. Kartu ucapan
+          Dikirim satu per satu (satu email per penerima, CC ikut di email yang sama). Batas email per hari diatur admin Pohon Asuh. Kartu ucapan
           JPG/PNG/PDF maks 5 MB per penerima, tidak disimpan di server.
         </p>
       </aside>

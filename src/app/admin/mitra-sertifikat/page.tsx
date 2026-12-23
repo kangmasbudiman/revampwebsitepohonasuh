@@ -3,6 +3,7 @@ import { apiGet, mapTemplatesertifikatList } from "@/lib/api";
 import { requireAdminLevel } from "@/lib/guard";
 import TombolStatusDesain from "@/components/admin/tombol-status-desain";
 import PratinjauSertifikatBesar from "@/components/admin/pratinjau-sertifikat-besar";
+import FormBatasEmail from "@/components/admin/form-batas-email";
 
 export const metadata = { title: "Persetujuan Sertifikat Mitra" };
 
@@ -20,6 +21,8 @@ type Design = {
   status: string;
   approved_at: string | null;
   created_at: string;
+  batas_email_harian?: number | null;
+  email_hari_ini?: number;
 };
 
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -31,11 +34,14 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 export default async function AdminMitraSertifikatPage() {
   await requireAdminLevel();
   let rows: Design[] = [];
+  let batasDefault = 20;
   try {
-    const res = await apiGet<{ value?: string | number; data?: Design[] }>("admin/mitrasertifikat", {
-      "X-Admin-Key": process.env.ADMIN_API_KEY ?? "",
-    });
+    const res = await apiGet<{ value?: string | number; data?: Design[]; batas_default?: number }>(
+      "admin/mitrasertifikat",
+      { "X-Admin-Key": process.env.ADMIN_API_KEY ?? "" },
+    );
     rows = Array.isArray(res.data) ? res.data : [];
+    if (Number(res.batas_default) > 0) batasDefault = Number(res.batas_default);
   } catch {
     rows = [];
   }
@@ -56,6 +62,18 @@ export default async function AdminMitraSertifikatPage() {
         Tinjau logo, ucapan, dan latar sertifikat mitra sebelum dipakai. Setiap kali mitra menyimpan
         perubahan, statusnya kembali menunggu persetujuan.
       </p>
+
+      <section className="mt-6 rounded-2xl border border-emerald-100 pa-card p-5 shadow-sm dark:border-night-700">
+        <h2 className="font-semibold text-emerald-950 dark:text-white">Batas email sertifikat per hari</h2>
+        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+          Jumlah email sertifikat yang boleh dikirim tiap mitra dalam sehari (dihitung ulang tiap tengah malam).
+          Berlaku untuk semua mitra, kecuali mitra yang diberi batas khusus pada kartunya di bawah. Perhatikan
+          juga kuota paket Resend, karena dipakai bersama email OTP dan invoice.
+        </p>
+        <div className="mt-3">
+          <FormBatasEmail jenis="default" nilai={batasDefault} />
+        </div>
+      </section>
 
       <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {[...rows]
@@ -112,6 +130,23 @@ export default async function AdminMitraSertifikatPage() {
               <p className="mt-1 text-[10px] text-zinc-400">Klik pratinjau untuk melihat ukuran besar.</p>
             </div>
             <TombolStatusDesain id={d.id} status={d.status} />
+            <div className="mt-4 border-t border-emerald-50 pt-3 dark:border-night-800">
+              <p className="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold text-zinc-500">
+                Batas email per hari
+                <span className="font-normal">
+                  Hari ini: {d.email_hari_ini ?? 0} / {d.batas_email_harian ?? batasDefault} terkirim
+                  {d.batas_email_harian == null ? " (default)" : " (khusus)"}
+                </span>
+              </p>
+              <FormBatasEmail
+                key={`${d.id}-${d.batas_email_harian ?? "d"}`}
+                jenis="mitra"
+                id={d.id}
+                nilai={d.batas_email_harian ?? null}
+                bawaan={batasDefault}
+              />
+              <p className="mt-1 text-[10px] text-zinc-400">Kosongkan lalu simpan agar kembali mengikuti default. Isi 0 untuk menghentikan pengiriman mitra ini.</p>
+            </div>
           </section>
         ))}
         {rows.length === 0 && (
