@@ -274,6 +274,11 @@ export const dict = {
       preparing: "Menyiapkan…",
       payNow: "Bayar Online Sekarang",
       invoiceRef: "Tagihan:",
+      popupTitle: "Pembayaran Online",
+      openNewTab: "Buka di tab baru",
+      close: "Tutup",
+      autoCheck: "Status pembayaran diperiksa otomatis. Setelah berhasil membayar, Anda boleh menutup jendela ini.",
+      loadingPayment: "Memuat halaman pembayaran…",
     },
     pay: {
       instructionsTitle: "Instruksi Pembayaran",

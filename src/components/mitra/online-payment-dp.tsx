@@ -4,7 +4,8 @@ import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { bayarDpOnline } from "@/lib/actions/mitra";
 import { rupiah } from "@/lib/format";
-import { ExternalLink, RefreshCw, Zap } from "lucide-react";
+import { RefreshCw, Zap } from "lucide-react";
+import PopupPembayaran from "@/components/popup-pembayaran";
 
 type Pesanan = {
   id: number;
@@ -73,14 +74,7 @@ export default function OnlinePaymentDp({
 
       {state.link ? (
         <div className="space-y-2">
-          <a
-            href={state.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
-          >
-            Lanjutkan Pembayaran <ExternalLink className="h-4 w-4" aria-hidden />
-          </a>
+          <PopupPembayaran key={state.link} link={state.link} awalTerbuka />
           <button
             type="button"
             onClick={() => router.refresh()}

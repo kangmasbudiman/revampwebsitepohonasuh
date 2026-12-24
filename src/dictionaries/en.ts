@@ -273,6 +273,11 @@ export const dict: Dict = {
       preparing: "Preparing…",
       payNow: "Pay Online Now",
       invoiceRef: "Invoice:",
+      popupTitle: "Online Payment",
+      openNewTab: "Open in new tab",
+      close: "Close",
+      autoCheck: "Payment status is checked automatically. Once paid, you may close this window.",
+      loadingPayment: "Loading payment page…",
     },
     pay: {
       instructionsTitle: "Payment Instructions",

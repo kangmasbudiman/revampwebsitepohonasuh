@@ -1,27 +1,15 @@
 "use client";
 
 // Kartu "Bayar Online" (Mayar) di halaman order belum dibayar: buat tagihan
-// online → buka halaman pembayaran Mayar (QRIS/VA/e-wallet) → webhook
+// online → buka halaman pembayaran Mayar (QRIS/VA/e-wallet) dalam popup → webhook
 // memverifikasi otomatis, tanpa unggah bukti transfer.
 
 import { useActionState } from "react";
-import { ExternalLink, Loader2, RefreshCw, Zap } from "lucide-react";
+import { Loader2, RefreshCw, Zap } from "lucide-react";
+import PopupPembayaran from "@/components/popup-pembayaran";
 import { createPaymentLink, type PaymentLinkState } from "@/lib/actions/adoption";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/components/i18n-provider";
-
-function TombolBuka({ link, label }: { link: string; label: string }) {
-  return (
-    <a
-      href={link}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700"
-    >
-      {label} <ExternalLink className="h-4 w-4" />
-    </a>
-  );
-}
 
 export default function OnlinePayment({
   confirmationId,
@@ -53,7 +41,20 @@ export default function OnlinePayment({
 
         {link ? (
           <div className="flex flex-col items-end gap-2">
-            <TombolBuka link={link} label={t.continuePayment} />
+            <PopupPembayaran
+              key={link}
+              link={link}
+              // Tagihan yang baru dibuat langsung dibuka dalam popup.
+              awalTerbuka={!!state.link}
+              teks={{
+                tombol: t.continuePayment,
+                judul: t.popupTitle,
+                bukaTabBaru: t.openNewTab,
+                tutup: t.close,
+                cekOtomatis: t.autoCheck,
+                memuat: t.loadingPayment,
+              }}
+            />
             <button
               type="button"
               onClick={() => router.refresh()}
